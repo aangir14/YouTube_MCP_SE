@@ -26,6 +26,7 @@ This master index catalogs all distilled research notes, architectural decision 
 | **ADR-004: Playlist Action Lifecycle, Selection Objective, and Threat Model** | [`../docs/adr/ADR-004-playlist-action-lifecycle-and-threat-model.md`](../docs/adr/ADR-004-playlist-action-lifecycle-and-threat-model.md) | Ayush Patel | 2026-11-25 | Architecture Decision | Proposed | FR-5, FR-7, FR-8, NFR-SAF, NFR-SEC, DB-2–3 | [`ST-FR5`](../docs/testing/acceptance-cases.md#st-fr5), [`ST-FR7`](../docs/testing/acceptance-cases.md#st-fr7), [`SEC-APPROVAL`](../docs/testing/acceptance-cases.md#sec-approval), [`UT-SOLVER`](../docs/testing/acceptance-cases.md#ut-solver) |
 | **ADR-005: Official YouTube Data API v3 Read Adapter & Endpoint Mapping** | [`../docs/adr/ADR-005-official-youtube-provider-mapping.md`](../docs/adr/ADR-005-official-youtube-provider-mapping.md) | Aangir Doshi | 2026-11-25 | Architecture Decision | Accepted | FR-11, FR-1–4, FR-12, COM-2, COM-5, TQ-2 | [`IT-PROVIDER`](../docs/testing/acceptance-cases.md#it-provider), [`ST-FR11`](../docs/testing/acceptance-cases.md#st-fr11), [`NEG-UPSTREAM`](../docs/testing/acceptance-cases.md#neg-upstream) |
 | **ADR-006: Platform Storage, Quota Admission, OAuth, and Write Contracts** | [`../docs/adr/ADR-006-platform-storage-quota-and-write-contracts.md`](../docs/adr/ADR-006-platform-storage-quota-and-write-contracts.md) | Aangir Doshi | 2026-11-27 | Architecture Decision | Accepted | FR-5.9–5.14, FR-7, FR-9, FR-10, FR-11, DB-1–3, TBD-6, TBD-7, TBD-11 | [`IT-CACHE`](../docs/testing/acceptance-cases.md#it-cache), [`IT-QUOTA`](../docs/testing/acceptance-cases.md#it-quota), [`ST-FR9`](../docs/testing/acceptance-cases.md#st-fr9), [`ST-FR10`](../docs/testing/acceptance-cases.md#st-fr10), [`SEC-OAUTH`](../docs/testing/acceptance-cases.md#sec-oauth), [`CI-FIXTURE`](../docs/testing/acceptance-cases.md#ci-fixture) |
+| **Stage 3 Read-Side & Platform Readiness Review (Draft)** | [`../docs/stage-3-review.md`](../docs/stage-3-review.md) | Aangir Doshi | 2026-11-30 | Stage Review (Draft) | Draft | SK-3, FR-1–4, FR-6, FR-12, TQ-1–4, TQ-7–8 | [`SKE-SK3`](../docs/testing/acceptance-cases.md#ske-sk3), [`C20 Evidence`](../docs/testing/c20-readiness-and-brain-ingest-evidence.md) |
 
 ---
 
@@ -47,9 +48,10 @@ This section maps core SRS requirements to their authoritative research notes an
 - **FR-7.6 (Untrusted metadata sanitization & injection defense)**: [`resources/proposal-disclosure-and-metadata-sanitization.md`](resources/proposal-disclosure-and-metadata-sanitization.md)
 - **FR-7.7–7.9 (Approved undo, recovery, logging without secrets)**: [`resources/confirmation-gate-and-action-lifecycle.md`](resources/confirmation-gate-and-action-lifecycle.md)
 
-### Agent Skills Architecture (SK-0, SK-2, SE-6)
+### Agent Skills Architecture (SK-0, SK-2, SK-3, SE-6)
 - **SK-0 (Packaging, frontmatter standard, 3 evaluations)**: [`resources/skill-format-and-upstream-specification.md`](resources/skill-format-and-upstream-specification.md)
 - **SK-2 (5-step `video-to-playlist` workflow)**: [`resources/skill-format-and-upstream-specification.md`](resources/skill-format-and-upstream-specification.md), [`../docs/curation-walkthrough.md`](../docs/curation-walkthrough.md)
+- **SK-3 (`brain-ingest` Second Brain capture)**: [`../skills/brain-ingest/SKILL.md`](../skills/brain-ingest/SKILL.md), [`../docs/testing/c20-readiness-and-brain-ingest-evidence.md`](../docs/testing/c20-readiness-and-brain-ingest-evidence.md)
 
 ### Platform, Provider, and Offline Execution (FR-11)
 - **FR-11.1 (VideoProvider interface)**: [`resources/official-api-provider-design.md`](resources/official-api-provider-design.md), [`resources/fixture-provider-and-ci-isolation.md`](resources/fixture-provider-and-ci-isolation.md)

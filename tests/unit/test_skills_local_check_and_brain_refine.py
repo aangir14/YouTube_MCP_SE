@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from focuslist.skills.brain_ingest import IngestSource, ingest_source
 from focuslist.skills.brain_refine import refine_vault, validate_vault
 from focuslist.skills.local_check import run_local_check
 from focuslist.skills.validator import validate_all_skills, validate_skill_dir
@@ -33,10 +34,14 @@ def test_skill_validator_passes_present_skills_and_rejects_bad_copy(tmp_path: Pa
     """Validate local-check & brain-refine skills; verify negative invalid-frontmatter copy fails."""
     summary = validate_all_skills(REPO_ROOT / "skills", repo_root=REPO_ROOT, require_all_six=False)
     assert summary["valid"] is True
-    assert set(summary["present_skills"]) == {"brain-refine", "local-check", "playlist-audit"}
+    assert set(summary["present_skills"]) == {
+        "brain-ingest",
+        "brain-refine",
+        "local-check",
+        "playlist-audit",
+    }
     assert set(summary["pending_skills"]) == {
         "video-to-playlist",
-        "brain-ingest",
         "brain-query",
     }
 
@@ -250,3 +255,149 @@ def test_ske_sk4_broken_link_repair_and_negative_validation(tmp_path: Path) -> N
     neg_errors = validate_vault(vault)
     assert any("Missing required frontmatter keys" in e for e in neg_errors)
     assert any("Potential secret or token pattern detected" in e for e in neg_errors)
+
+
+# ==============================================================================
+# SKE-SK3: Three Deterministic Evaluations for brain-ingest
+# ==============================================================================
+
+
+def test_ske_sk3_synthetic_source_updates_inbox_index_and_log(tmp_path: Path) -> None:
+    """SKE-SK3 Case 1: Valid synthetic source writes inbox note and updates index/log cleanly."""
+    vault = _make_synthetic_vault(tmp_path / "vault_sk3_ok")
+    (vault / "resources" / "existing.md").write_text(
+        "---\n"
+        'title: "Existing Note"\n'
+        'author: "Aangir Doshi"\n'
+        "date: 2026-11-20\n"
+        "type: research-note\n"
+        "status: active\n"
+        "srs_ids:\n  - SB-1\n"
+        "sources:\n  - https://example.com/existing\n"
+        "evidence:\n  - docs/testing/acceptance-cases.md#it-provider\n"
+        "uncertainty:\n  - None\n"
+        "---\nExisting body.\n",
+        encoding="utf-8",
+    )
+    (vault / "index.md").write_text(
+        "# Index\n\n| Title | Path | Author | Date | Type | Status | SRS | Links |\n"
+        "| --- | --- | --- | --- | --- | --- | --- | --- |\n"
+        "| **Existing Note** | [`resources/existing.md`](resources/existing.md) | Aangir Doshi | 2026-11-20 | research-note | active | SB-1 | `it-provider` |\n",
+        encoding="utf-8",
+    )
+
+    rep = ingest_source(
+        vault,
+        IngestSource(
+            title="Synthetic Read Caching Evidence",
+            sources=["https://developers.google.com/youtube/v3/docs/videos/list"],
+            author="Aangir Doshi",
+            date="2026-11-30",
+            note_type="research-note",
+            status="draft",
+            srs_ids=["SK-3", "FR-11.4"],
+            summary="Synthetic cache hit ratio and TTL verification summary.",
+            evidence=["docs/testing/acceptance-cases.md#it-cache"],
+            uncertainty=["Live quota header behaviour pending scheduled run."],
+        ),
+    )
+
+    assert rep.status == "INGESTED"
+    assert rep.valid is True
+    assert rep.validation_errors == []
+    assert rep.youtube_calls == 0 and rep.youtube_writes == 0
+    assert rep.note_path == "inbox/synthetic-read-caching-evidence.md"
+    assert (vault / rep.note_path).is_file()
+
+    index_text = (vault / "index.md").read_text(encoding="utf-8")
+    assert "Existing Note" in index_text
+    assert "inbox/synthetic-read-caching-evidence.md" in index_text
+
+    log_text = (vault / "log.md").read_text(encoding="utf-8")
+    assert "## Existing Entry" in log_text
+    assert "brain-ingest Capture (2026-11-30)" in log_text
+    assert "SK-3, FR-11.4" in log_text
+
+
+def test_ske_sk3_missing_evidence_marked_and_missing_source_rejected(tmp_path: Path) -> None:
+    """SKE-SK3 Case 2: Omitted evidence is marked explicitly; missing required source is rejected."""
+    vault = _make_synthetic_vault(tmp_path / "vault_sk3_missing")
+
+    # Omitted optional evidence/srs_ids -> ingested with explicit MISSING_* markers, never fabricated
+    partial_rep = ingest_source(
+        vault,
+        IngestSource(
+            title="Sparse Synthetic Observation",
+            sources=["https://example.com/sparse-spec"],
+            author="Aangir Doshi",
+            date="2026-11-30",
+            summary="Observed sparse metadata field behaviour.",
+        ),
+    )
+    assert partial_rep.status == "INGESTED"
+    assert partial_rep.valid is True
+    assert set(partial_rep.missing_fields) == {"srs_ids", "evidence"}
+    assert partial_rep.note_path is not None
+    note_text = (vault / partial_rep.note_path).read_text(encoding="utf-8")
+    assert "MISSING_EVIDENCE" in note_text
+    assert "MISSING_SRS_IDS" in note_text
+
+    # Missing required sources -> rejected with zero vault writes
+    before_index = (vault / "index.md").read_text(encoding="utf-8")
+    before_log = (vault / "log.md").read_text(encoding="utf-8")
+    rejected_rep = ingest_source(
+        vault,
+        IngestSource(
+            title="No Source Supplied",
+            sources=[],
+            author="Aangir Doshi",
+            date="2026-11-30",
+        ),
+    )
+    assert rejected_rep.status == "REJECTED"
+    assert rejected_rep.valid is False
+    assert "sources" in rejected_rep.missing_fields
+    assert rejected_rep.youtube_calls == 0 and rejected_rep.youtube_writes == 0
+    assert (vault / "index.md").read_text(encoding="utf-8") == before_index
+    assert (vault / "log.md").read_text(encoding="utf-8") == before_log
+
+
+def test_ske_sk3_duplicate_source_or_title_preserved(tmp_path: Path) -> None:
+    """SKE-SK3 Case 3: Duplicate title or source does not overwrite existing note, index, or log."""
+    vault = _make_synthetic_vault(tmp_path / "vault_sk3_dup")
+    existing_path = vault / "resources" / "provider.md"
+    original_content = (
+        "---\n"
+        'title: "Official Provider Design"\n'
+        'author: "Aangir Doshi"\n'
+        "date: 2026-11-19\n"
+        "type: research-note\n"
+        "status: active\n"
+        "srs_ids:\n  - FR-11.1\n"
+        "sources:\n  - https://developers.google.com/youtube/v3/docs\n"
+        "evidence:\n  - docs/testing/acceptance-cases.md#it-provider\n"
+        "uncertainty:\n  - None\n"
+        "---\nOriginal note content.\n"
+    )
+    existing_path.write_text(original_content, encoding="utf-8")
+    before_index = (vault / "index.md").read_text(encoding="utf-8")
+    before_log = (vault / "log.md").read_text(encoding="utf-8")
+
+    dup_rep = ingest_source(
+        vault,
+        IngestSource(
+            title="Different Title Same Source",
+            sources=["https://developers.google.com/youtube/v3/docs"],
+            author="Harshil Srivastav",
+            date="2026-11-30",
+            summary="Should not overwrite.",
+        ),
+    )
+    assert dup_rep.status == "DUPLICATE"
+    assert dup_rep.duplicate_of == "resources/provider.md"
+    assert dup_rep.note_path is None
+    assert dup_rep.youtube_calls == 0 and dup_rep.youtube_writes == 0
+    assert existing_path.read_text(encoding="utf-8") == original_content
+    assert (vault / "index.md").read_text(encoding="utf-8") == before_index
+    assert (vault / "log.md").read_text(encoding="utf-8") == before_log
+
