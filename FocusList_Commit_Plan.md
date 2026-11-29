@@ -831,7 +831,7 @@ I am Harshil Srivastav, the owner of C19. Apply the Shared Antigravity instructi
 
 **Commit message** `docs(readiness): deliver brain-ingest and verify read features`
 
-- [ ] Pending · Actual date (IST) — · Evidence — <!-- C20-status -->
+- [ ] Implemented and verified offline · Actual date (IST) 2026-11-30 · Evidence: Delivered `brain-ingest` (SK-3) in `src/focuslist/skills/brain_ingest.py` and `skills/brain-ingest/SKILL.md` with 3 synthetic-vault `SKE-SK3` cases. Re-ran 28 SK-3 and read-side MCP stdio tests (`FR-1`–`FR-4`, `FR-6`, `FR-12`, `SK-6`, all 28 passed), `evaluate_ranking --benchmark` (`0.5300` precision@5, `0.904166666667` MRR, `17.501 ms p95` local Windows), `ruff`, `focuslist.platform.compliance` (4 skills present; `video-to-playlist` and `brain-query` pending C21), and scripted MCP stdio rehearsal; full `pytest` ran 298 passed / 1 pre-existing Windows CRLF SHA-256 mismatch in `test_c19_ranking_evaluation.py`. Interactive desktop AI client rehearsal (`TBD-2`), C21 skills, hosted Ubuntu timing (`C22`), and teammate PR review remain pending. [C20 Evidence](docs/testing/c20-readiness-and-brain-ingest-evidence.md) · [Stage 3 Review Draft](docs/stage-3-review.md) <!-- C20-status -->
 
 Deliver SK-3, complete the read-side fixture evidence and prepare the read-side part of the demo.
 

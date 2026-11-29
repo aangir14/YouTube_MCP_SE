@@ -258,3 +258,10 @@ This append-only log tracks additions, modifications, decision milestones, and s
 - **Work:** Shared FR-6 explanations and active weights, reproduced the frozen C08 comparison, and delivered bounded FR-12 analysis and SK-6 on published C18 revision `f5efe08`.
 - **Verification:** 296 tests passed on both Linux Python versions. Both rankers measured 0.53 precision@5 and 0.904166666667 MRR. The 501-position fixture stopped at 500 with 21 reads and zero writes. [C19 evidence](../docs/testing/c19-ranking-and-playlist-audit-evidence.md)
 - **Open evidence:** TBD-4 remains open after the 0.07 precision shortfall. Hosted ranking timing and teammate review are pending.
+
+### Session C20 `brain-ingest` and Read-Side Readiness
+
+- **Date:** 2026-11-30 (IST). **Teammate / operator:** Aangir Doshi. **AI tool:** Antigravity.
+- **Work:** Implemented `brain-ingest` (`SK-3`) in `src/focuslist/skills/brain_ingest.py` and `skills/brain-ingest/SKILL.md`, added three synthetic-vault `SKE-SK3` evaluations, re-ran scripted read-side MCP checks (`FR-1`–`FR-4`, `FR-6`, `FR-12`, `SK-6`) and the C08 ranking benchmark, and drafted the Stage 3 review and C20 demo evidence.
+- **Verification:** 28 targeted SK-3 and read-side MCP stdio tests passed; `evaluate_ranking --benchmark` reproduced `0.5300` precision@5 / `0.904166666667` MRR (`17.501 ms p95` local Windows); scripted MCP stdio rehearsal succeeded across all read tools and `focuslist://config/scoring`. [C20 evidence](../docs/testing/c20-readiness-and-brain-ingest-evidence.md) · [Stage 3 review draft](../docs/stage-3-review.md)
+- **Open evidence:** `video-to-playlist` (`SK-2`) and `brain-query` (`SK-5`) remain pending C21; interactive desktop AI client rehearsal (`TBD-2`), hosted Ubuntu timing (`C22`), and teammate PR review remain pending.

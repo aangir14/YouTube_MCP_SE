@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from focuslist.skills.brain_ingest import BrainIngestReport, IngestSource, ingest_source
 from focuslist.skills.brain_refine import BrainRefineReport, refine_vault, validate_vault
 from focuslist.skills.local_check import LocalCheckReport, StageResult, run_local_check
 from focuslist.skills.validator import (
@@ -13,10 +14,13 @@ from focuslist.skills.validator import (
 
 __all__ = [
     "ALL_EXPECTED_SKILLS",
+    "BrainIngestReport",
     "BrainRefineReport",
+    "IngestSource",
     "LocalCheckReport",
     "SkillValidationResult",
     "StageResult",
+    "ingest_source",
     "refine_vault",
     "run_local_check",
     "validate_all_skills",
