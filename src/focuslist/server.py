@@ -41,6 +41,7 @@ from focuslist.platform.provider import VideoProvider
 from focuslist.platform.quota import PLAYLIST_SCAN_LIMIT, QuotaManager, estimate_operation_cost
 from focuslist.platform.storage import FocusListStorage
 from focuslist.skills.playlist_audit import SKILL_INSTRUCTIONS
+from focuslist.skills.video_to_playlist import SKILL_INSTRUCTIONS as V2P_SKILL_INSTRUCTIONS
 
 # Stdio Hygiene: ensure diagnostics and internal logs route exclusively to stderr
 logging.basicConfig(
@@ -402,6 +403,11 @@ def create_server(
     def get_playlist_audit_skill() -> str:
         """Return the SK-6 read-only audit instructions."""
         return SKILL_INSTRUCTIONS
+
+    @mcp.resource("focuslist://skills/video-to-playlist")
+    def get_video_to_playlist_skill() -> str:
+        """Return the SK-2 five-step video-to-playlist workflow instructions."""
+        return V2P_SKILL_INSTRUCTIONS
 
     @mcp.resource("focuslist://quota/status")
     def get_quota_resource() -> str:

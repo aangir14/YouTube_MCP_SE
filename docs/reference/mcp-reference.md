@@ -28,6 +28,7 @@ Auto-generated from `focuslist.server.create_server()` FastMCP tool, resource, a
 | `focuslist://config/scoring` | `get_scoring_weights` | Return the active named weights for FR-1, FR-2, FR-3 and FR-5. |
 | `focuslist://quota/status` | `get_quota_resource` | Plaintext quota ledger resource. |
 | `focuslist://skills/playlist-audit` | `get_playlist_audit_skill` | Return the SK-6 read-only audit instructions. |
+| `focuslist://skills/video-to-playlist` | `get_video_to_playlist_skill` | Return the SK-2 five-step video-to-playlist workflow instructions. |
 
 ## Registered Prompts
 

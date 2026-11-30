@@ -265,3 +265,10 @@ This append-only log tracks additions, modifications, decision milestones, and s
 - **Work:** Implemented `brain-ingest` (`SK-3`) in `src/focuslist/skills/brain_ingest.py` and `skills/brain-ingest/SKILL.md`, added three synthetic-vault `SKE-SK3` evaluations, re-ran scripted read-side MCP checks (`FR-1`–`FR-4`, `FR-6`, `FR-12`, `SK-6`) and the C08 ranking benchmark, and drafted the Stage 3 review and C20 demo evidence.
 - **Verification:** 28 targeted SK-3 and read-side MCP stdio tests passed; `evaluate_ranking --benchmark` reproduced `0.5300` precision@5 / `0.904166666667` MRR (`17.501 ms p95` local Windows); scripted MCP stdio rehearsal succeeded across all read tools and `focuslist://config/scoring`. [C20 evidence](../docs/testing/c20-readiness-and-brain-ingest-evidence.md) · [Stage 3 review draft](../docs/stage-3-review.md)
 - **Open evidence:** `video-to-playlist` (`SK-2`) and `brain-query` (`SK-5`) remain pending C21; interactive desktop AI client rehearsal (`TBD-2`), hosted Ubuntu timing (`C22`), and teammate PR review remain pending.
+
+### Session C21 Product Skills (`SK-2`, `SK-5`) and Curation Demo
+
+- **Date:** 2026-11-30 (IST). **Teammate / operator:** Ayush Patel. **AI tool:** Antigravity.
+- **Work:** Packaged `video-to-playlist` (`SK-2`) with MCP resource `focuslist://skills/video-to-playlist`, implemented `brain-query` (`SK-5`), added `SKE-SK2` (MCP stdio 5-step trace, decline/edit, budget/missing-seed) and `SKE-SK5` evaluations, validated all 6 skills (`SK-1`–`SK-6`), and published `docs/curation-demo-runbook.md`, `docs/stage-4-review.md`, and traceability updates.
+- **Verification:** `SKE-SK2` (3 MCP stdio cases) and `SKE-SK5` (3 synthetic-vault cases) passed; `validate_all_skills(..., require_all_six=True)` passed with all 6 skills present. [C21 evidence](../docs/testing/c21-skills-and-curation-demo-evidence.md) · [Stage 4 review](../docs/stage-4-review.md)
+- **Open evidence:** Interactive desktop AI client check (`TBD-2`), official course dates (`TBD-1`), live learner usefulness (`TBD-9`), and C22 release/coverage/live-smoke gates remain open.
