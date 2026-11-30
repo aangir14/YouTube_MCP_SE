@@ -873,7 +873,7 @@ I am Aangir Doshi, the owner of C20. Apply the Shared Antigravity instructions. 
 
 **Commit message** `feat(skills): finish playlist workflow and curation demo`
 
-- [ ] Pending · Actual date (IST) — · Evidence — <!-- C21-status -->
+- [ ] Implemented and verified offline · Actual date (IST) 2026-11-30 · Evidence: Packaged `video-to-playlist` (`SK-2`, resource `focuslist://skills/video-to-playlist`, regenerated `docs/reference/mcp-reference.md`) and `brain-query` (`SK-5`). Passed all 3 `SKE-SK2` MCP stdio cases (5-step trace with separate MCP elicitation & unchanged payload, decline/edit zero-write guards, over-budget/missing-seed halt in `tests/system/test_c21_skills_and_demo_stdio.py`) and all 3 `SKE-SK5` synthetic-vault cases in `tests/unit/test_skills_local_check_and_brain_refine.py`. `ruff` and `focuslist.platform.compliance` passed with all 6 skills (`SK-1`–`SK-6`) present; full `pytest` ran 304 passed / 1 pre-existing Windows CRLF SHA-256 mismatch in `test_c19_ranking_evaluation.py`. Published `docs/curation-demo-runbook.md`, `docs/stage-4-review.md`, updated `docs/stage-3-review.md`, `docs/requirements-traceability.md`, and `brain/log.md`. `TBD-1`, `TBD-2` interactive client, `TBD-9`, live test-account demo, and teammate PR review remain pending. [C21 Evidence](docs/testing/c21-skills-and-curation-demo-evidence.md) <!-- C21-status -->
 
 Deliver SK-2 and SK-5, complete the five-step course workflow and record end-to-end curation and safety evidence.
 

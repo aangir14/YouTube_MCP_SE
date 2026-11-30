@@ -22,15 +22,15 @@
 | Skill | ID | Package & Evaluations | Status |
 | :--- | :--- | :--- | :--- |
 | `local-check` | `SK-1` | `skills/local-check/SKILL.md` + 3 `SKE-SK1` cases | **Delivered (C16)** |
-| `video-to-playlist` | `SK-2` | Awaits C21 | **Pending (C21)** |
+| `video-to-playlist` | `SK-2` | `skills/video-to-playlist/SKILL.md` + 3 `SKE-SK2` MCP stdio cases | **Delivered (C21)** |
 | `brain-ingest` | `SK-3` | `skills/brain-ingest/SKILL.md` + 3 `SKE-SK3` synthetic-vault cases | **Delivered (C20)** |
 | `brain-refine` | `SK-4` | `skills/brain-refine/SKILL.md` + 3 `SKE-SK4` cases | **Delivered (C16)** |
-| `brain-query` | `SK-5` | Awaits C21 | **Pending (C21)** |
+| `brain-query` | `SK-5` | `skills/brain-query/SKILL.md` + 3 `SKE-SK5` synthetic-vault cases | **Delivered (C21)** |
 | `playlist-audit` | `SK-6` | `skills/playlist-audit/SKILL.md` + 3 `SKE-SK6` cases | **Delivered (C19)** |
 
-## 3. Open Blockers and Handoff to C21 & C22
+## 3. Open Blockers and Handoff to C22
 
-1. **Pending C21 deliverables:** Package and evaluate `video-to-playlist` (`SK-2`) and `brain-query` (`SK-5`), complete the five-step fixture curation walkthrough, and append `SK-2`/`SK-5` outcomes to this review.
+1. **C21 deliverables completed:** `video-to-playlist` (`SK-2`) and `brain-query` (`SK-5`) packaged and evaluated offline ([C21 evidence](testing/c21-skills-and-curation-demo-evidence.md)); Stage 4 curation & safety walkthrough recorded in [Stage 4 Review](stage-4-review.md).
 2. **Pending C22 release gates:** Enforce the 6-skill inventory gate (`require_all_six=True`), 80%/90% coverage thresholds, hosted GitHub Actions Ubuntu benchmark timing, and scheduled live smoke verification.
 3. **Open TBDs & Reviews:**
    - `TBD-2`: Interactive desktop AI client rehearsal (scripted stdio client rehearsed in C20).

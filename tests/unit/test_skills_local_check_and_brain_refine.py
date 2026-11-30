@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from focuslist.skills.brain_ingest import IngestSource, ingest_source
+from focuslist.skills.brain_query import draft_spec_update, query_vault
 from focuslist.skills.brain_refine import refine_vault, validate_vault
 from focuslist.skills.local_check import run_local_check
 from focuslist.skills.validator import validate_all_skills, validate_skill_dir
@@ -32,18 +33,17 @@ def _make_synthetic_vault(vault_dir: Path) -> Path:
 
 def test_skill_validator_passes_present_skills_and_rejects_bad_copy(tmp_path: Path) -> None:
     """Validate local-check & brain-refine skills; verify negative invalid-frontmatter copy fails."""
-    summary = validate_all_skills(REPO_ROOT / "skills", repo_root=REPO_ROOT, require_all_six=False)
+    summary = validate_all_skills(REPO_ROOT / "skills", repo_root=REPO_ROOT, require_all_six=True)
     assert summary["valid"] is True
     assert set(summary["present_skills"]) == {
         "brain-ingest",
+        "brain-query",
         "brain-refine",
         "local-check",
         "playlist-audit",
-    }
-    assert set(summary["pending_skills"]) == {
         "video-to-playlist",
-        "brain-query",
     }
+    assert summary["pending_skills"] == []
 
     bad_skill = tmp_path / "skills" / "bad-skill"
     bad_skill.mkdir(parents=True)
@@ -400,4 +400,104 @@ def test_ske_sk3_duplicate_source_or_title_preserved(tmp_path: Path) -> None:
     assert existing_path.read_text(encoding="utf-8") == original_content
     assert (vault / "index.md").read_text(encoding="utf-8") == before_index
     assert (vault / "log.md").read_text(encoding="utf-8") == before_log
+
+
+# ==============================================================================
+# SKE-SK5: Three Deterministic Evaluations for brain-query
+# ==============================================================================
+
+
+def test_ske_sk5_cited_vault_answer_and_zero_calls(tmp_path: Path) -> None:
+    """SKE-SK5 Case 1: Answers from indexed vault notes with exact citations and 0 YouTube calls."""
+    vault = _make_synthetic_vault(tmp_path / "vault_sk5_cite")
+    (vault / "resources" / "confirmation-gate.md").write_text(
+        "---\n"
+        'title: "Human Confirmation Gate and Token Signing"\n'
+        'author: "Ayush Patel"\n'
+        "date: 2026-11-24\n"
+        "type: research-note\n"
+        "status: active\n"
+        "srs_ids:\n  - FR-7.1\n  - FR-7.5\n"
+        "sources:\n  - https://example.com/rfc2104\n"
+        "evidence:\n  - docs/testing/acceptance-cases.md#sec-approval\n"
+        "uncertainty:\n  - None\n"
+        "---\nAll playlist writes require HMAC-SHA-256 token verification in a separate turn.\n",
+        encoding="utf-8",
+    )
+
+    res = query_vault(vault, "How does confirmation token signing protect playlist writes?")
+    assert res.supported is True
+    assert res.youtube_calls == 0 and res.youtube_writes == 0
+    assert len(res.citations) == 1
+    assert res.citations[0].path == "resources/confirmation-gate.md"
+    assert "FR-7.1" in res.citations[0].srs_ids
+    assert res.evidence_gaps == []
+    assert "resources/confirmation-gate.md" in res.answer
+
+
+def test_ske_sk5_reviewable_adr_srs_draft_without_mutation(tmp_path: Path) -> None:
+    """SKE-SK5 Case 2: Produces a reviewable ADR/SRS draft tied to notes with zero canonical edits."""
+    vault = _make_synthetic_vault(tmp_path / "vault_sk5_draft")
+    note_path = vault / "resources" / "quota-policy.md"
+    original = (
+        "---\n"
+        'title: "Quota Budgeting and Safety Margin"\n'
+        'author: "Aangir Doshi"\n'
+        "date: 2026-11-19\n"
+        "type: research-note\n"
+        "status: active\n"
+        "srs_ids:\n  - FR-10.1\n  - FR-10.2\n"
+        "sources:\n  - https://developers.google.com/youtube/v3/determine_quota_cost\n"
+        "evidence:\n  - docs/testing/acceptance-cases.md#it-quota\n"
+        "uncertainty:\n  - Live quota allocation pending scheduled smoke.\n"
+        "---\nApply 10,000 general units per Pacific day with a 5% safety margin.\n"
+    )
+    note_path.write_text(original, encoding="utf-8")
+
+    draft = draft_spec_update(
+        vault,
+        target_kind="adr",
+        topic="Enforce 5% Quota Safety Margin",
+        question="What quota safety margin and daily limit apply?",
+    )
+    assert draft.status == "DRAFT_READY"
+    assert draft.review_required is True
+    assert draft.written_files == []
+    assert draft.youtube_calls == 0 and draft.youtube_writes == 0
+    assert len(draft.citations) == 1
+    assert "FR-10.1" in draft.draft_markdown
+    assert "Requires Team PR Review" in draft.draft_markdown
+    assert note_path.read_text(encoding="utf-8") == original
+
+
+def test_ske_sk5_missing_evidence_and_unsupported_gap_flagged(tmp_path: Path) -> None:
+    """SKE-SK5 Case 3: Unsupported queries and missing-evidence notes flag explicit gaps."""
+    vault = _make_synthetic_vault(tmp_path / "vault_sk5_gap")
+    (vault / "inbox" / "unverified.md").write_text(
+        "---\n"
+        'title: "Draft Caching Observation"\n'
+        'author: "Aangir Doshi"\n'
+        "date: 2026-11-30\n"
+        "type: research-note\n"
+        "status: draft\n"
+        "srs_ids:\n  - FR-11.4\n"
+        "sources:\n  - https://example.com/cache\n"
+        "evidence: []\n"
+        "uncertainty:\n  - MISSING_EVIDENCE: No test link supplied.\n"
+        "---\nPreliminary cache observation.\n",
+        encoding="utf-8",
+    )
+
+    gap_res = query_vault(vault, "Preliminary cache observation")
+    assert gap_res.supported is True
+    assert any("Missing supporting test/evidence links" in g for g in gap_res.evidence_gaps)
+    assert any("MISSING_*" in g for g in gap_res.evidence_gaps)
+    assert any("draft" in g for g in gap_res.evidence_gaps)
+
+    unsupported = query_vault(vault, "What is the quantum encryption algorithm for billing?")
+    assert unsupported.supported is False
+    assert unsupported.citations == []
+    assert len(unsupported.evidence_gaps) >= 1
+    assert "Insufficient Second Brain evidence" in unsupported.answer
+
 
