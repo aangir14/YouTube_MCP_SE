@@ -5,7 +5,8 @@
 Use the editable installation in the [quick start](../README.md#quick-start-and-setup). The checkout contains the fixture data, skill instructions and docs used by the course demo.
 
 ```bash
-python -m pip install -e '.[dev]' 'pytest-cov>=7' mypy build pip-audit setuptools wheel
+python -m pip install --upgrade pip 'setuptools>=84.1.0' wheel
+python -m pip install --no-build-isolation -e '.[dev]' 'pytest-cov>=7' mypy build pip-audit
 export FOCUSLIST_PROVIDER=fixture
 focuslist doctor --local-check
 python -m focuslist.platform.compliance --write-reference
