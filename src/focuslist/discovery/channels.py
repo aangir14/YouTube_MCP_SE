@@ -251,6 +251,8 @@ def rank_similar_channels_two_pass(
     for cid in window_ids:
         cand = cand_by_id[cid]
         cand_uploads = uploads_map.get(cid, [])
+        if cid in uploads_map and not cand_uploads:
+            continue
         cand_meta_vec = meta_vectors[cid]
         meta_cos, meta_shared = cosine_and_shared_terms(cand_meta_vec, seed_meta_vec)
 
@@ -376,20 +378,15 @@ class ChannelDiscovery:
             pass1 = rank_similar_channels_two_pass(seed, seed_uploads, eligible, weights=weights)
             top_window_ids = [row["channel_id"] for row in pass1[:_RERANK_WINDOW]]
 
-            uploads_by_id: dict[str, list[VideoRecord]] = {}
-            for cid in top_window_ids:
-                uploads_by_id[cid] = [
-                    normalise_video_record(v)
-                    for v in read_with_accounting(
-                        self.ctx,
-                        self.provider,
-                        partial(
-                            self.provider.get_channel_recent_uploads,
-                            cid,
-                            max_results=_UPLOAD_SAMPLE_CAP,
-                        ),
-                    )[:_UPLOAD_SAMPLE_CAP]
-                ]
+            uploads = read_with_accounting(
+                self.ctx, self.provider,
+                partial(self.provider.get_channels_recent_uploads,
+                        top_window_ids, max_results=_UPLOAD_SAMPLE_CAP),
+            )
+            uploads_by_id = {
+                cid: [normalise_video_record(v) for v in uploads.get(cid, [])[:_UPLOAD_SAMPLE_CAP]]
+                for cid in top_window_ids
+            }
 
             ranked = rank_similar_channels_two_pass(
                 seed, seed_uploads, eligible, candidate_uploads_by_id=uploads_by_id, weights=weights,
@@ -414,7 +411,7 @@ class ChannelDiscovery:
                 "seed_title": seed.title,
                 "count": len(ranked),
                 "candidate_count": len(candidate_ids),
-                "eligible_count": len(eligible),
+                "eligible_count": len(eligible) - sum(not videos for videos in uploads_by_id.values()),
                 "reranked_count": len(top_window_ids),
                 "channels": ranked,
                 "warnings": warnings,

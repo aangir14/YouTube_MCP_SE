@@ -129,20 +129,13 @@ def scan_repository_secrets(
     return findings
 
 
-async def _collect_server_catalog(temp_dir: Path) -> dict[str, Any]:
-    from focuslist.server import create_server
-
-    cfg = Settings(
-        provider="fixture",
-        db_path=temp_dir / "ref_gen.db",
-        auth_store_dir=temp_dir / "ref_auth",
-    )
-    server = create_server(settings=cfg)
+async def build_mcp_reference(server: Any) -> str:
+    """Render the running server's registrations without executing tools or resources."""
     tools = await server.list_tools()
     resources = await server.list_resources()
     templates = await server.list_resource_templates()
     prompts = await server.list_prompts()
-    return {
+    catalog = {
         "tools": [
             {
                 "name": t.name,
@@ -178,11 +171,6 @@ async def _collect_server_catalog(temp_dir: Path) -> dict[str, Any]:
             for p in sorted(prompts, key=lambda x: x.name)
         ],
     }
-
-
-def generate_mcp_reference_markdown(temp_dir: Path) -> str:
-    """Generate schema-derived Markdown MCP reference from FastMCP registrations."""
-    catalog = asyncio.run(_collect_server_catalog(temp_dir))
     lines = [
         "# FocusList MCP Interface Reference",
         "",
@@ -256,6 +244,18 @@ def generate_mcp_reference_markdown(temp_dir: Path) -> str:
             ])
 
     return "\n".join(lines)
+
+
+def generate_mcp_reference_markdown(temp_dir: Path) -> str:
+    """Generate the same MCP reference served as a resource."""
+    from focuslist.server import create_server
+
+    cfg = Settings(
+        provider="fixture",
+        db_path=temp_dir / "ref_gen.db",
+        auth_store_dir=temp_dir / "ref_auth",
+    )
+    return asyncio.run(build_mcp_reference(create_server(settings=cfg)))
 
 
 def run_fixture_gate(repo_root: Path, temp_dir: Path) -> ComplianceReport:

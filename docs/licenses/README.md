@@ -7,6 +7,7 @@ Direct runtime dependencies are declared in [pyproject.toml](../../pyproject.tom
 | Dependency | Licence and upstream source |
 | --- | --- |
 | MCP Python SDK | [MIT](https://github.com/modelcontextprotocol/python-sdk/blob/main/LICENSE) |
+| jsonschema | [MIT](https://github.com/python-jsonschema/jsonschema/blob/main/COPYING) |
 | Pydantic and Pydantic Settings | [MIT](https://github.com/pydantic/pydantic/blob/main/LICENSE) · [MIT](https://github.com/pydantic/pydantic-settings/blob/main/LICENSE) |
 | Typer | [MIT](https://github.com/fastapi/typer/blob/master/LICENSE) |
 | AnyIO and HTTPX | [MIT](https://github.com/agronholm/anyio/blob/master/LICENSE) · [BSD-3-Clause](https://github.com/encode/httpx/blob/master/LICENSE.md) |

@@ -46,6 +46,8 @@ _MAX_SUB_CHANNELS = 5
 _CANDIDATE_CAP = 400
 _BATCH_SIZE = 50
 _GENERAL_CAP = 40
+_UPLOAD_READ_COST = 2
+_BUDGET_WARNING = "The quota limit reduced the optional candidate and subscribed-channel sample."
 _EARLIEST = datetime.min.replace(tzinfo=UTC)
 
 __all__ = ["RECOMMENDATION_WEIGHTS", "WATCH_HISTORY_DISCLOSURE", "RecommendationService",
@@ -145,6 +147,7 @@ class RecommendationService:
         account_id = resolve_authorized_account(self.ctx, self.auth_manager)
 
         def _run() -> dict[str, Any]:
+            quota_at_start = self.ctx.quota_used
             likes: list[AccountActivityRecord] = []
             subs: list[AccountActivityRecord] = []
             playlist_items: list[AccountActivityRecord] = []
@@ -349,8 +352,15 @@ class RecommendationService:
                 if len(candidate_ids_ordered) >= _CANDIDATE_CAP:
                     break
 
+            constrained_sample = False
             for cid in selected_sub_ids:
                 if len(candidate_ids_ordered) >= _CANDIDATE_CAP:
+                    break
+                remaining = _GENERAL_CAP - (self.ctx.quota_used - quota_at_start)
+                possible_candidates = min(_CANDIDATE_CAP, len(candidate_ids_ordered) + _BATCH_SIZE)
+                detail_batches = (possible_candidates + _BATCH_SIZE - 1) // _BATCH_SIZE
+                if remaining < _UPLOAD_READ_COST + detail_batches:
+                    constrained_sample = True
                     break
                 upload_ids = read_with_accounting(
                     self.ctx,
@@ -363,7 +373,11 @@ class RecommendationService:
                     if len(candidate_ids_ordered) >= _CANDIDATE_CAP:
                         break
 
-            candidate_ids = list(candidate_ids_ordered)
+            available_details = max(0, _GENERAL_CAP - (self.ctx.quota_used - quota_at_start))
+            candidate_ids = list(candidate_ids_ordered)[:available_details * _BATCH_SIZE]
+            quota_warnings = [_BUDGET_WARNING] if (
+                constrained_sample or len(candidate_ids) < len(candidate_ids_ordered)
+            ) else []
             eligible: dict[str, VideoRecord] = {}
             for offset in range(0, len(candidate_ids), _BATCH_SIZE):
                 batch = candidate_ids[offset : offset + _BATCH_SIZE]
@@ -396,6 +410,7 @@ class RecommendationService:
                     },
                     "warnings": [
                         WATCH_HISTORY_DISCLOSURE,
+                        *quota_warnings,
                         "No eligible unseen videos were found within the search bounds.",
                     ],
                 }
@@ -517,7 +532,7 @@ class RecommendationService:
             ranked.sort(key=lambda row: row[0]["score"], reverse=True)
             final = [{**row, "rank": rank} for rank, (row, _) in enumerate(ranked[:limit], 1)]
 
-            warnings = [WATCH_HISTORY_DISCLOSURE]
+            warnings = [WATCH_HISTORY_DISCLOSURE, *quota_warnings]
             if any(item["low_confidence"] or item["missing_fields"] for item in final):
                 warnings.append(
                     "Some recommendations have missing metadata or non-English fallback."

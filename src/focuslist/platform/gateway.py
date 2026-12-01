@@ -8,6 +8,7 @@ import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
+from threading import Lock
 from typing import Any, Literal, TypeVar
 
 from focuslist.clock import Clock, SystemClock
@@ -16,6 +17,7 @@ from focuslist.context import RequestContext
 from focuslist.errors import (
     FocusListError,
     NetworkTimeoutError,
+    QuotaBudgetExceededError,
     QuotaExhaustedError,
     RateLimitedError,
     UpstreamFailureError,
@@ -47,11 +49,18 @@ _MAX_BATCH_SIZE = 50
 
 @dataclass
 class _GatewayScope:
-    reservation: QuotaReservation | None
+    reservation: QuotaReservation
     context: RequestContext | None
     units_spent: int = 0
     searches_spent: int = 0
     cache_hits: int = 0
+
+
+@dataclass
+class _LiveAttempt:
+    reservation: QuotaReservation
+    scope: _GatewayScope | None
+    endpoint: str | None = None
 
 
 _active_scope: contextvars.ContextVar[_GatewayScope | None] = contextvars.ContextVar(
@@ -91,18 +100,36 @@ class ProviderGateway(VideoProvider):
         self.network_attempts: int = 0
         self.writes: int = 0
         self.cache_hits: int = 0
-        self._live_observed_during_call: list[tuple[str, int]] = []
+        self._dispatch_lock = Lock()
+        self._live_attempt: contextvars.ContextVar[_LiveAttempt | None] = contextvars.ContextVar(
+            "focuslist_live_attempt", default=None,
+        )
         self._previous_live_observer: Callable[[str, int], None] | None = None
 
         # Hook LiveVideoProvider's attempt observer if wrapping a LiveVideoProvider
+        self._reports_live_attempts = hasattr(self.provider, "_attempt_observer")
         if hasattr(self.provider, "_attempt_observer"):
             self._previous_live_observer = self.provider._attempt_observer
             self.provider._attempt_observer = self._on_live_attempt
 
     def _on_live_attempt(self, endpoint_name: str, count: int) -> None:
-        self._live_observed_during_call.append((endpoint_name, count))
+        attempt = self._live_attempt.get()
+        if attempt is not None:
+            units, searches = METHOD_COSTS[endpoint_name]
+            self._require_reserved_budget(attempt.reservation, units * count, searches * count)
+            self._charge_events([(endpoint_name, count)], attempt.scope, attempt.reservation)
+            self.network_attempts += count
+            attempt.endpoint = endpoint_name
         if self._previous_live_observer is not None:
             self._previous_live_observer(endpoint_name, count)
+
+    @staticmethod
+    def _require_reserved_budget(reservation: QuotaReservation, units: int, searches: int) -> None:
+        if (
+            units > reservation.units_remaining_reserved
+            or searches > reservation.searches_remaining_reserved
+        ):
+            raise QuotaBudgetExceededError("The next API attempt would exceed the reserved budget.")
 
     def reset_counters(self) -> None:
         """Reset gateway instrumentation counters (delegating to inner provider if supported)."""
@@ -195,33 +222,37 @@ class ProviderGateway(VideoProvider):
         req_s = default_s if expected_searches is None else expected_searches
 
         scope = _active_scope.get()
-        local_reservation: QuotaReservation | None = None
-        reservation = scope.reservation if scope is not None else None
-        if reservation is None:
-            local_reservation = self.quota_manager.reserve(req_u, req_s)
-            reservation = local_reservation
-
-        is_live = hasattr(self.provider, "_attempt_observer")
+        reservation = scope.reservation if scope else self.quota_manager.reserve(req_u, req_s)
         retries_remaining = self.settings.max_retries if allow_retry and not is_write else 0
         attempt_idx = 0
+        prior_units = 0
 
         try:
             while True:
-                self._live_observed_during_call.clear()
-                before_attempts = getattr(self.provider, "network_attempts", 0)
+                self._require_reserved_budget(reservation, req_u, req_s)
+                attempt = _LiveAttempt(reservation, scope)
                 try:
-                    result = fn()
+                    # The SDK transport and fixture instrumentation are shared by tool calls.
+                    with self._dispatch_lock:
+                        before_attempts = self.provider.network_attempts
+                        marker = self._live_attempt.set(attempt)
+                        try:
+                            result = fn()
+                        finally:
+                            self._live_attempt.reset(marker)
+                            if not self._reports_live_attempts:
+                                delta = self.provider.network_attempts - before_attempts
+                                if delta > 0:
+                                    self.network_attempts += delta
+                                    self._charge_events([(method_name, delta)], scope, reservation)
+                        if is_write:
+                            self.writes += 1
+                        return result
                 except FocusListError as exc:
-                    self._commit_attempt_delta(
-                        method_name,
-                        before_attempts,
-                        is_live=is_live,
-                        scope=scope,
-                        reservation=reservation,
-                    )
                     if isinstance(exc, (QuotaExhaustedError, RateLimitedError)):
+                        failed_u, failed_s = METHOD_COSTS.get(attempt.endpoint or method_name, (1, 0))
                         bucket: Literal["search", "general"] = (
-                            "search" if req_s > 0 and req_u == 0 else "general"
+                            "search" if failed_s > 0 and failed_u == 0 else "general"
                         )
                         self.quota_manager.mark_exhausted(bucket)
                         raise
@@ -237,51 +268,28 @@ class ProviderGateway(VideoProvider):
                         isinstance(exc, _RETRYABLE_READ_ERRORS)
                         and retries_remaining > 0
                         and self.quota_manager.can_afford_retry(
-                            default_u, default_s, reservation=reservation
+                            req_u, req_s, reservation=reservation
                         )
                     ):
+                        if scope is not None:
+                            if (req_u > reservation.units_remaining_reserved
+                                    or req_s > reservation.searches_remaining_reserved):
+                                raise
+                        else:
+                            prior_units += reservation.units_charged
+                            if prior_units + req_u > self.settings.request_unit_cap:
+                                raise
+                            self.quota_manager.release_reservation(reservation)
+                            reservation = self.quota_manager.reserve(req_u, req_s)
                         retries_remaining -= 1
                         backoff = (0.5 * (2**attempt_idx)) + self._jitter(0.25)
                         attempt_idx += 1
                         self._sleep(backoff)
                         continue
                     raise
-                else:
-                    self._commit_attempt_delta(
-                        method_name,
-                        before_attempts,
-                        is_live=is_live,
-                        scope=scope,
-                        reservation=reservation,
-                    )
-                    if is_write:
-                        self.writes += 1
-                    return result
         finally:
-            if local_reservation is not None:
-                self.quota_manager.release_reservation(local_reservation)
-
-    def _commit_attempt_delta(
-        self,
-        method_name: str,
-        before_attempts: int,
-        *,
-        is_live: bool,
-        scope: _GatewayScope | None,
-        reservation: QuotaReservation | None,
-    ) -> None:
-        if is_live and self._live_observed_during_call:
-            observed = list(self._live_observed_during_call)
-            self._live_observed_during_call.clear()
-            self.network_attempts += sum(c for _, c in observed)
-            self._charge_events(observed, scope, reservation)
-            return
-
-        after_attempts = getattr(self.provider, "network_attempts", before_attempts + 1)
-        delta = max(0, after_attempts - before_attempts)
-        if delta > 0:
-            self.network_attempts += delta
-            self._charge_events([(method_name, delta)], scope, reservation)
+            if scope is None:
+                self.quota_manager.release_reservation(reservation)
 
     # ==========================================================================
     # VideoProvider Interface (with Cache + Quota + Retries)
@@ -337,11 +345,12 @@ class ProviderGateway(VideoProvider):
         return combined
 
     def search_candidates(self, query: str, max_results: int = 50) -> list[VideoRecord]:
+        pages = (max(1, min(max_results, 150)) + _MAX_BATCH_SIZE - 1) // _MAX_BATCH_SIZE
         return self._execute_with_accounting(
             "search_candidates",
             lambda: self.provider.search_candidates(query, max_results=max_results),
-            expected_units=0,
-            expected_searches=1,
+            expected_units=pages if self._reports_live_attempts else 0,
+            expected_searches=pages if self._reports_live_attempts else 1,
         )
 
     def search_video_ids(self, query: str, max_results: int = 50) -> list[str]:
@@ -364,7 +373,7 @@ class ProviderGateway(VideoProvider):
         return self._execute_with_accounting(
             "get_channel_upload_ids",
             lambda: self.provider.get_channel_upload_ids(channel_id, max_results=max_results),
-            expected_units=1,
+            expected_units=2 if self._reports_live_attempts else 1,
             expected_searches=0,
         )
 
@@ -450,7 +459,25 @@ class ProviderGateway(VideoProvider):
         return self._execute_with_accounting(
             "get_channel_recent_uploads",
             lambda: self.provider.get_channel_recent_uploads(channel_id, max_results=max_results),
-            expected_units=1,
+            expected_units=3 if self._reports_live_attempts else 1,
+            expected_searches=0,
+        )
+
+    def get_channels_recent_uploads(
+        self, channel_ids: list[str], max_results: int = 20,
+    ) -> dict[str, list[VideoRecord]]:
+        ids = list(dict.fromkeys(channel_ids))
+        if not ids:
+            return {}
+        cap = max(1, min(max_results, _MAX_BATCH_SIZE))
+        units = len(ids)
+        if self._reports_live_attempts:
+            units += (len(ids) + _MAX_BATCH_SIZE - 1) // _MAX_BATCH_SIZE
+            units += (len(ids) * cap + _MAX_BATCH_SIZE - 1) // _MAX_BATCH_SIZE
+        return self._execute_with_accounting(
+            "get_channels_recent_uploads",
+            lambda: self.provider.get_channels_recent_uploads(ids, max_results=cap),
+            expected_units=units,
             expected_searches=0,
         )
 
@@ -471,7 +498,8 @@ class ProviderGateway(VideoProvider):
         records = self._execute_with_accounting(
             "get_user_likes",
             lambda: self.provider.get_user_likes(account_id, max_results=max_results),
-            expected_units=1,
+            expected_units=(max(1, min(max_results, 200)) + 49) // 50
+            if self._reports_live_attempts else 1,
             expected_searches=0,
         )
         if self.cache_enabled and account_id:
@@ -501,7 +529,8 @@ class ProviderGateway(VideoProvider):
         records = self._execute_with_accounting(
             "get_user_subscriptions",
             lambda: self.provider.get_user_subscriptions(account_id, max_results=max_results),
-            expected_units=1,
+            expected_units=(max(1, min(max_results, 200)) + 49) // 50
+            if self._reports_live_attempts else 1,
             expected_searches=0,
         )
         if self.cache_enabled and account_id:

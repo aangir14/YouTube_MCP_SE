@@ -60,6 +60,8 @@ def test_estimate_quota_local_appendix_b_and_validation(tmp_path: Path) -> None:
     prop_est = estimate_operation_cost("propose_playlist", storage=storage, quota_manager=qm)
     assert prop_est.estimated_general_units == 15
     assert prop_est.estimated_search_calls == 3
+    assert prop_est.max_units_with_retries == 15
+    assert prop_est.max_searches_with_retries == 3
     assert prop_est.feasible is True
 
     confirm_est = estimate_operation_cost(

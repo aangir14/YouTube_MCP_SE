@@ -141,7 +141,11 @@ class LiveVideoProvider(VideoProvider):
             timeout=self.settings.request_timeout_seconds,
             disable_ssl_certificate_validation=False,
         )
-        return google_auth_httplib2.AuthorizedHttp(credentials, http=base_http)
+        # AuthManager refreshes before dispatch. A silent 401 retry would bypass quota tracking.
+        base_http.follow_redirects = False
+        return google_auth_httplib2.AuthorizedHttp(
+            credentials, http=base_http, max_refresh_attempts=0,
+        )
 
     def _ensure_service(
         self, *, require_write: bool = False,
@@ -208,9 +212,9 @@ class LiveVideoProvider(VideoProvider):
         """Execute a single Google API request, recording attempt and mapping errors safely."""
         from googleapiclient.errors import HttpError
 
-        self.network_attempts += 1
         if self._attempt_observer is not None:
             self._attempt_observer(endpoint_name, 1)
+        self.network_attempts += 1
 
         try:
             response = request_obj.execute()
@@ -506,6 +510,27 @@ class LiveVideoProvider(VideoProvider):
         ids = self._channel_upload_ids(channel_id, max(1, min(max_results, _MAX_BATCH_SIZE)))
         return self.get_video_details(ids) if ids else []
 
+    def get_channels_recent_uploads(
+        self, channel_ids: list[str], max_results: int = 20,
+    ) -> dict[str, list[VideoRecord]]:
+        ids = list(dict.fromkeys(channel_ids))
+        cap = max(1, min(max_results, _MAX_BATCH_SIZE))
+        if not ids:
+            return {}
+        self.call_counts["get_channels_recent_uploads"] += 1
+        self.requests += 1
+        upload_playlists = self._upload_playlists(ids)
+        video_ids_by_channel = {
+            cid: self._upload_playlist_video_ids(upload_playlists[cid], cap)
+            for cid in ids if cid in upload_playlists
+        }
+        all_ids = list(dict.fromkeys(vid for videos in video_ids_by_channel.values() for vid in videos))
+        by_id = {video.video_id: video for video in self.get_video_details(all_ids)}
+        return {
+            cid: [by_id[vid] for vid in videos if vid in by_id]
+            for cid, videos in video_ids_by_channel.items()
+        }
+
     def get_channel_upload_ids(self, channel_id: str, max_results: int = 50) -> list[str]:
         if max_results <= 0:
             return []
@@ -514,22 +539,32 @@ class LiveVideoProvider(VideoProvider):
         return self._channel_upload_ids(channel_id, min(max_results, _MAX_BATCH_SIZE))
 
     def _channel_upload_ids(self, channel_id: str, cap: int) -> list[str]:
+        playlist = self._upload_playlists([channel_id]).get(channel_id)
+        return self._upload_playlist_video_ids(playlist, cap) if playlist else []
+
+    def _upload_playlists(self, channel_ids: list[str]) -> dict[str, str]:
         service = self._ensure_service()
+        uploads: dict[str, str] = {}
+        for offset in range(0, len(channel_ids), _MAX_BATCH_SIZE):
+            batch = channel_ids[offset : offset + _MAX_BATCH_SIZE]
+            response = self._execute_request(
+                "channels.list",
+                service.channels().list(part="contentDetails", id=",".join(batch)),
+                is_channel=True,
+            )
+            for item in response.get("items", []):
+                if not isinstance(item, dict):
+                    continue
+                cid = item.get("id")
+                playlist = (
+                    ((item.get("contentDetails") or {}).get("relatedPlaylists") or {}).get("uploads")
+                )
+                if cid in batch and isinstance(playlist, str) and playlist:
+                    uploads[cid] = playlist
+        return uploads
 
-        ch_resp = self._execute_request(
-            "channels.list",
-            service.channels().list(part="contentDetails", id=channel_id),
-            is_channel=True,
-        )
-        items = ch_resp.get("items", [])
-        if not items:
-            return []
-        uploads_id = (
-            ((items[0].get("contentDetails") or {}).get("relatedPlaylists") or {}).get("uploads")
-        )
-        if not uploads_id:
-            return []
-
+    def _upload_playlist_video_ids(self, uploads_id: str, cap: int) -> list[str]:
+        service = self._ensure_service()
         pl_resp = self._execute_request(
             "playlistItems.list",
             service.playlistItems().list(
@@ -556,7 +591,7 @@ class LiveVideoProvider(VideoProvider):
         records: list[AccountActivityRecord] = []
         page_token: str | None = None
         pages = 0
-        max_pages = 4
+        max_pages = (cap + _MAX_BATCH_SIZE - 1) // _MAX_BATCH_SIZE
 
         while len(records) < cap and pages < max_pages:
             kwargs: dict[str, Any] = {
@@ -607,7 +642,7 @@ class LiveVideoProvider(VideoProvider):
         records: list[AccountActivityRecord] = []
         page_token: str | None = None
         pages = 0
-        max_pages = 4
+        max_pages = (cap + _MAX_BATCH_SIZE - 1) // _MAX_BATCH_SIZE
 
         while len(records) < cap and pages < max_pages:
             kwargs: dict[str, Any] = {
@@ -690,7 +725,7 @@ class LiveVideoProvider(VideoProvider):
         records: list[AccountActivityRecord] = []
         page_token: str | None = None
 
-        while len(records) < cap:
+        for _ in range((cap + _MAX_BATCH_SIZE - 1) // _MAX_BATCH_SIZE):
             page_size = min(_MAX_BATCH_SIZE, cap - len(records))
             kwargs: dict[str, Any] = {
                 "part": "snippet,contentDetails",
@@ -723,7 +758,7 @@ class LiveVideoProvider(VideoProvider):
                     if len(records) >= cap:
                         break
             page_token = resp.get("nextPageToken")
-            if not page_token:
+            if not page_token or len(records) >= cap:
                 break
         return records
 

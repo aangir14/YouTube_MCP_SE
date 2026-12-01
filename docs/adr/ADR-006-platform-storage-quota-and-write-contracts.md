@@ -51,6 +51,10 @@ Per YouTube Data API v3 documentation (`developers.google.com/youtube/v3/determi
   - Write calls (`playlists.insert`, `playlistItems.insert`, `playlists.delete`): **50 general units** per mutation.
 - Final live Cloud Console cost parity check remains scheduled in **C22** (`CI-LIVE`).
 
-## 3. Open quota enforcement finding
+<a id="3-open-quota-enforcement-finding"></a>
 
-The C16–C17 audit reproduced composite reads exceeding their FR-2 and FR-3 general-unit reservations with the official provider and a synthetic mock service. The gateway accounts for observed endpoints after a provider method returns, so the reservation does not bound its individual endpoints or pages. The platform still needs to enforce the available budget before dispatching each charged attempt, including pages and retries. Keep FR-10 and NFR-QUOTA-01 open for these paths. [Audit evidence](../testing/c16-c17-verification.md#quota-findings)
+## 3. Composite quota enforcement
+
+The C16–C17 audit reproduced FR-2 and FR-3 overruns on the mocked official provider. The final audit changes the gateway to check and charge the reservation before each actual YouTube endpoint dispatch. Composite reads declare a bounded cost, retries must fit the remaining reservation, and the transport leaves HTTP 401 handling to the provider and AuthManager.
+
+FR-2 resolves the rerank window's upload playlists in a batched channel lookup, reads their recent uploads and batches video hydration across the window. FR-3 preserves liked and playlist exclusions across all loaded sources, and reduces optional candidate enrichment or subscribed-channel sampling when the remaining budget requires it. The response discloses the reduction. [Original findings](../testing/c16-c17-verification.md#quota-findings) · [Regression cases](../../tests/integration/test_live_provider_mock.py)

@@ -43,6 +43,7 @@ async def run_video_to_playlist_workflow(
         "target_duration": target_duration,
         "max_item_duration": max_item_duration,
         "language": language,
+        "seed": seed_resp["result"]["video_id"],
     }
     if item_limit is not None:
         propose_args["item_limit"] = item_limit
@@ -102,10 +103,22 @@ async def run_video_to_playlist_workflow(
     }
     confirm_resp = await call_tool("confirm_playlist", confirm_payload)
     if "error" in confirm_resp:
+        error = confirm_resp["error"]
+        if error["code"] == "PARTIALLY_CREATED":
+            details = error.get("details") or {}
+            return {
+                "status": "PARTIAL",
+                "step": "confirm_playlist",
+                "error": error,
+                "proposal": proposal,
+                "confirmed_writes": int(bool(details.get("playlist_id"))) + details.get("inserted_count", 0),
+                "write_status_uncertain": bool(details.get("ambiguous")),
+                "proposals_seen": proposals_seen,
+            }
         return {
             "status": "HALTED",
             "step": "confirm_playlist",
-            "error": confirm_resp["error"],
+            "error": error,
             "proposal": proposal,
             "confirm_payload": confirm_payload,
             "proposals_seen": proposals_seen,

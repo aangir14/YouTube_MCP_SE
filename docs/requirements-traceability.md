@@ -71,3 +71,5 @@ After implementation, replace each pending cell with the actual link. Record tes
 | UI-2–UI-5, SE, L-1–L-6, [QA-RELEASE](testing/acceptance-cases.md#qa-release) | [Documentation, CLI, review and tag status](testing/c22-release-evidence.md#legacy-c36--release-and-benchmarks) | [Licensing decision record](../brain/resources/licensing-and-distribution.md) · [Stage 4 review](stage-4-review.md) |
 
 C22 issue and pull-request links remain pending. The [C22 status](../FocusList_Commit_Plan.md#c22-close-ci-verification-and-prepare-the-release) records the external gates.
+
+The [final project audit](testing/final-project-audit.md) cross-checks FR-1–FR-12, SK-1–SK-6, the course testing and security requirements, and the remaining release evidence.
