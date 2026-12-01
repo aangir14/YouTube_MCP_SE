@@ -64,7 +64,9 @@ def test_cli_record_fixtures_help() -> None:
     """Verify record-fixtures command returns help and exits cleanly."""
     res = runner.invoke(app, ["record-fixtures", "--help"])
     assert res.exit_code == 0
-    assert "Record live YouTube API responses" in res.output
+    assert "sanitized public metadata" in res.output
+    assert "--output" in res.output
+    assert "--live" in res.output
 
 
 def test_cli_invalid_command() -> None:

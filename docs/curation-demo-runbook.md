@@ -43,5 +43,5 @@ Start the server in offline fixture mode (`FOCUSLIST_PROVIDER=fixture`) so zero 
 
 When moving from `FOCUSLIST_PROVIDER=fixture` to an authorised live test account (`TBD-7`, `C22`):
 1. Operator must explicitly authorise OAuth login (`focuslist auth login`) and confirm the single write scope (`FR-9.3`, `TBD-6`) for playlist creation/deletion.
-2. Verify `focuslist auth status` shows an active YouTube channel (`NO_YOUTUBE_CHANNEL` blocks writes) and Testing-mode token age < 7 days.
+2. Verify `focuslist auth status` shows the expected read scope and Testing-mode token age under seven days. Use an account with an active YouTube channel. The confirmation preflight checks channel eligibility and blocks writes with `NO_YOUTUBE_CHANNEL` when required.
 3. Verify `focuslist quota` fits the scheduled/demo budget before dispatching `confirm_playlist` or `undo_playlist`.

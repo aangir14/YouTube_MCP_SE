@@ -30,12 +30,18 @@ Auto-generated from `focuslist.server.create_server()` FastMCP tool, resource, a
 | `focuslist://skills/playlist-audit` | `get_playlist_audit_skill` | Return the SK-6 read-only audit instructions. |
 | `focuslist://skills/video-to-playlist` | `get_video_to_playlist_skill` | Return the SK-2 five-step video-to-playlist workflow instructions. |
 
+## Resource Templates
+
+| URI template | Name | Description |
+| :--- | :--- | :--- |
+| `focuslist://proposals/{proposal_id}` | `read_proposal` | Read the exact local proposal for review without exposing its signature. |
+
 ## Registered Prompts
 
-| Prompt | Description |
-| :--- | :--- |
-| `playlist-audit` | Prompt template for playlist audit and health inspection. |
-| `video-to-playlist` | Prompt template for end-to-end video discovery and curation workflow. |
+| Prompt | Description | Arguments |
+| :--- | :--- | :--- |
+| `playlist-audit` | Prompt template for playlist audit and health inspection. | `playlist_id` (required) |
+| `video-to-playlist` | Prompt template for end-to-end video discovery and curation workflow. | `topic` (required), `duration` (optional) |
 
 ## Tool Input Schemas (JSON)
 
@@ -478,6 +484,148 @@ Auto-generated from `focuslist.server.create_server()` FastMCP tool, resource, a
     "playlist_id"
   ],
   "title": "undo_playlistArguments",
+  "type": "object"
+}
+```
+
+## Tool Output Schemas (JSON)
+
+### `analyse_engagement`
+
+```json
+{
+  "additionalProperties": true,
+  "title": "analyse_engagementDictOutput",
+  "type": "object"
+}
+```
+
+### `analyse_playlist`
+
+```json
+{
+  "additionalProperties": true,
+  "title": "analyse_playlistDictOutput",
+  "type": "object"
+}
+```
+
+### `audit_playlist`
+
+```json
+{
+  "additionalProperties": true,
+  "title": "audit_playlistDictOutput",
+  "type": "object"
+}
+```
+
+### `auth_status`
+
+```json
+{
+  "additionalProperties": true,
+  "title": "auth_statusDictOutput",
+  "type": "object"
+}
+```
+
+### `confirm_playlist`
+
+```json
+{
+  "additionalProperties": true,
+  "title": "confirm_playlistDictOutput",
+  "type": "object"
+}
+```
+
+### `estimate_quota`
+
+```json
+{
+  "additionalProperties": true,
+  "title": "estimate_quotaDictOutput",
+  "type": "object"
+}
+```
+
+### `get_quota_status`
+
+```json
+{
+  "additionalProperties": true,
+  "title": "get_quota_statusDictOutput",
+  "type": "object"
+}
+```
+
+### `get_video_details`
+
+```json
+{
+  "additionalProperties": true,
+  "title": "get_video_detailsDictOutput",
+  "type": "object"
+}
+```
+
+### `propose_playlist`
+
+```json
+{
+  "additionalProperties": true,
+  "title": "propose_playlistDictOutput",
+  "type": "object"
+}
+```
+
+### `recommend_videos`
+
+```json
+{
+  "additionalProperties": true,
+  "title": "recommend_videosDictOutput",
+  "type": "object"
+}
+```
+
+### `resume_playlist`
+
+```json
+{
+  "additionalProperties": true,
+  "title": "resume_playlistDictOutput",
+  "type": "object"
+}
+```
+
+### `similar_channels`
+
+```json
+{
+  "additionalProperties": true,
+  "title": "similar_channelsDictOutput",
+  "type": "object"
+}
+```
+
+### `similar_videos`
+
+```json
+{
+  "additionalProperties": true,
+  "title": "similar_videosDictOutput",
+  "type": "object"
+}
+```
+
+### `undo_playlist`
+
+```json
+{
+  "additionalProperties": true,
+  "title": "undo_playlistDictOutput",
   "type": "object"
 }
 ```

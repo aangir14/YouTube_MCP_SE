@@ -13,24 +13,17 @@ jobs:
   fixture-gate:
     name: Offline Fixture CI (Python ${{ matrix.python-version }})
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
         python-version: ["3.11", "3.12"]
 
-    env:
-      FOCUSLIST_PROVIDER: fixture
-      FOCUSLIST_OAUTH_CLIENT_FILE: ""
-      PYTHONIOENCODING: utf-8
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-
-      - name: Set isolated fixture paths
-        run: |
-          printf '%s\n' "FOCUSLIST_DB_PATH=$RUNNER_TEMP/ci_focuslist.db" \
-            "FOCUSLIST_AUTH_STORE_DIR=$RUNNER_TEMP/ci_auth" >> "$GITHUB_ENV"
+        with:
+          persist-credentials: false
 
       - name: Set up Python ${{ matrix.python-version }}
         uses: actions/setup-python@v5
@@ -40,16 +33,35 @@ jobs:
       - name: Install package and dev dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -e ".[dev]" pytest-cov mypy
+          python -m pip install -e ".[dev]" 'pytest-cov>=7' mypy build pip-audit setuptools wheel
 
-      - name: Lint with ruff
-        run: python -m ruff check .
+      - name: Audit runtime dependencies
+        run: |
+          reports="$RUNNER_TEMP/focuslist-evidence"
+          mkdir -p "$reports"
+          python -m pip check
+          python -m pip list --format=freeze --exclude focuslist > "$reports/resolved-dependencies.txt"
+          python -m pip_audit --strict --no-deps --disable-pip -r "$reports/resolved-dependencies.txt" \
+            --format json --output "$reports/dependency-audit.json"
 
-      - name: Type check with mypy
-        run: python -m mypy --ignore-missing-imports src/focuslist
+      - name: Run fixture checks with external networking disabled
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/focuslist-evidence" "$RUNNER_TEMP/fixture-home"
+          sudo unshare --net --fork bash -c '
+            ip link set lo up
+            exec setpriv --reuid "$1" --regid "$2" --init-groups -- "${@:3}"
+          ' fixture-network "$(id -u)" "$(id -g)" env -i \
+            "PATH=$PATH" "HOME=$RUNNER_TEMP/fixture-home" "LC_ALL=C.UTF-8" \
+            "FOCUSLIST_PROVIDER=fixture" "FOCUSLIST_OAUTH_CLIENT_FILE=" "PYTHONIOENCODING=utf-8" \
+            "FOCUSLIST_DB_PATH=$RUNNER_TEMP/fixture.db" \
+            "FOCUSLIST_AUTH_STORE_DIR=$RUNNER_TEMP/fixture-home/auth" \
+            bash scripts/fixture-release-checks.sh "$RUNNER_TEMP/focuslist-evidence"
 
-      - name: Run offline unit, integration, and MCP stdio tests with coverage
-        run: python -m pytest -v --cov=focuslist --cov-report=term-missing
-
-      - name: Run compliance gate and SK-1 local-check
-        run: python -m focuslist.platform.compliance
+      - name: Keep verification reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: fixture-verification-python-${{ matrix.python-version }}
+          path: ${{ runner.temp }}/focuslist-evidence/
+          if-no-files-found: error

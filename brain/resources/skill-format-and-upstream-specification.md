@@ -129,7 +129,7 @@ Per **SK-0 and TQ-7**, every skill package must deliver at least **three determi
 
 | Requirement | Contract Invariant | Acceptance Test Link |
 | :--- | :--- | :--- |
-| **SK-0** | Valid YAML frontmatter and folder conventions | [`SK-METADATA`](../docs/testing/acceptance-cases.md#sk-metadata) |
-| **SK-2** | 5-step video-to-playlist workflow execution | [`SKE-SK2`](../docs/testing/acceptance-cases.md#ske-sk2), [`ST-FR5`](../docs/testing/acceptance-cases.md#st-fr5) |
-| **TQ-7** | 3 deterministic evaluations per skill package | [`SK-METADATA`](../docs/testing/acceptance-cases.md#sk-metadata), [`QA-RELEASE`](../docs/testing/acceptance-cases.md#qa-release) |
-| **TBD-10**| Skill naming and frontmatter specification | Closed in this note; validated in CI via [`SK-METADATA`](../docs/testing/acceptance-cases.md#sk-metadata) |
+| **SK-0** | Valid YAML frontmatter and folder conventions | [`SK-METADATA`](../../docs/testing/acceptance-cases.md#sk-metadata) |
+| **SK-2** | 5-step video-to-playlist workflow execution | [`SKE-SK2`](../../docs/testing/acceptance-cases.md#ske-sk2), [`ST-FR5`](../../docs/testing/acceptance-cases.md#st-fr5) |
+| **TQ-7** | 3 deterministic evaluations per skill package | [`SK-METADATA`](../../docs/testing/acceptance-cases.md#sk-metadata), [`QA-RELEASE`](../../docs/testing/acceptance-cases.md#qa-release) |
+| **TBD-10**| Skill naming and frontmatter specification | Closed in this note; validated in CI via [`SK-METADATA`](../../docs/testing/acceptance-cases.md#sk-metadata) |

@@ -232,7 +232,7 @@ This append-only log tracks additions, modifications, decision milestones, and s
 ### Session C17-S01: Channels Recommendations and Engagement
 
 - **Date:** 2026-11-28 (IST). **Teammate / operator:** Ayush Patel. **AI tool:** Antigravity.
-- **Assignment:** [C17](../FocusList_Commit_Plan.md#c17-deliver-channels-recommendations-and-engagement), three read tools � FR-2 similar_channels, FR-3 recommend_videos, FR-4 analyse_engagement.
+- **Assignment:** [C17](../FocusList_Commit_Plan.md#c17-deliver-channels-recommendations-and-engagement), three read tools — FR-2 similar_channels, FR-3 recommend_videos, FR-4 analyse_engagement.
 - **Dependency audit:** C16 (platform + offline checks) merged; fixture provider, quota tracker, gateway, storage and compliance gate all in place. Branch forked from c16 at HEAD.
 - **Implementation:** Added scoring.py (TF-IDF, vectorization, trace, auth helpers), channels.py (FR-2 two-pass upload reranking, hidden-count flagging), recommendations.py (FR-3 consent gate, NO_PROFILE_DATA, derived-profile cache, weight reconciliation to SRS 0.60/0.15/0.15/0.10), engagement.py (FR-4 UTC periods, comparison deltas, histogram, timestamp provenance). Extended provider interface with search_channel_ids, get_channels_details, get_playlist_items across fixture, fault, gateway and live providers. Added NO_PROFILE_DATA error code, NoProfileDataError, AccountActivityRecord fields (playlist_id, playlist_item_id), has_read_consent to context. Wired all three tools in server.py.
 - **Tests:** ST-FR2, ST-FR3, ST-FR4, NEG-INPUT, NEG-PROFILE, NEG-METADATA unit tests; MCP stdio system test (test_c17_mcp_stdio.py). ADR-002 updated to reconciled weights. mcp-reference.md regenerated.
@@ -272,3 +272,10 @@ This append-only log tracks additions, modifications, decision milestones, and s
 - **Work:** Packaged `video-to-playlist` (`SK-2`) with MCP resource `focuslist://skills/video-to-playlist`, implemented `brain-query` (`SK-5`), added `SKE-SK2` (MCP stdio 5-step trace, decline/edit, budget/missing-seed) and `SKE-SK5` evaluations, validated all 6 skills (`SK-1`–`SK-6`), and published `docs/curation-demo-runbook.md`, `docs/stage-4-review.md`, and traceability updates.
 - **Verification:** `SKE-SK2` (3 MCP stdio cases) and `SKE-SK5` (3 synthetic-vault cases) passed; `validate_all_skills(..., require_all_six=True)` passed with all 6 skills present. [C21 evidence](../docs/testing/c21-skills-and-curation-demo-evidence.md) · [Stage 4 review](../docs/stage-4-review.md)
 - **Open evidence:** Interactive desktop AI client check (`TBD-2`), official course dates (`TBD-1`), live learner usefulness (`TBD-9`), and C22 release/coverage/live-smoke gates remain open.
+
+### Session C22 Fixture CI and Release Verification
+
+- **Date** 1 December 2026 (IST) · **Teammate** Harshil Srivastav · **AI tool** Codex
+- **Work** Closed the fixture CI and release packaging workstreams. Added coverage enforcement, a disabled-by-default scheduled smoke, schema/reference parity, synthetic release benchmarks and documentation. Repaired existing vault links and one invalid UTF-8 byte found by the new gate.
+- **Verification** 314 tests passed on Linux Python 3.11 and 3.12 with external networking disabled. The six-skill inventory and all coverage checkpoints passed. [C22 evidence](../docs/testing/c22-release-evidence.md)
+- **Open evidence** Hosted Ubuntu runs, submitted teammate approvals, approved live smoke and OAuth reauthorisation, interactive client, licence and release tag remain pending.

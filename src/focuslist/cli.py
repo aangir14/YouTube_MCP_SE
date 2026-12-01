@@ -6,6 +6,7 @@ import json
 import sqlite3
 import sys
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import typer
 
@@ -16,7 +17,11 @@ from focuslist.context import RequestContext
 from focuslist.curation.approval import PlaylistApprovals
 from focuslist.errors import FocusListError
 from focuslist.platform.auth import READONLY_SCOPE, AuthManager
+from focuslist.platform.fixture_provider import FixtureVideoProvider
+from focuslist.platform.gateway import ProviderGateway
+from focuslist.platform.live_provider import LiveVideoProvider
 from focuslist.platform.quota import QuotaManager
+from focuslist.platform.recorder import record_public_fixtures
 from focuslist.platform.storage import FocusListStorage
 from focuslist.server import create_server
 
@@ -329,14 +334,52 @@ def purge(
 
 
 @app.command(name="record-fixtures")
-def record_fixtures() -> None:
-    """Developer tool: Record live YouTube API responses into sanitized fixtures (SRS UI-2)."""
-    typer.echo(
-        "Notice: Fixture recording requires live authorized credentials and deducts from daily quota.",
-        err=True,
-    )
-    typer.echo("All personal tokens and account IDs will be scrubbed before saving fixtures.")
-    raise typer.Exit(code=0)
+def record_fixtures(
+    output: Path = typer.Option(..., help="New directory outside the working checkout."),
+    query: str = typer.Option("recursion", help="Public topic search (1 to 100 characters)."),
+    max_videos: int = typer.Option(15, min=1, max=15, help="Maximum videos to record."),
+    live: bool = typer.Option(False, help="Use the approved Google test grant and spend quota."),
+) -> None:
+    """Developer-only export of sanitized public metadata from fixtures or the official API."""
+    dest = output.expanduser().resolve()
+    if dest.is_relative_to(Path.cwd().resolve()) or dest.exists() or not dest.parent.is_dir():
+        typer.echo("Choose a new output directory outside the working folder.", err=True)
+        raise typer.Exit(2)
+    query = query.strip()
+    if not 1 <= len(query) <= 100:
+        typer.echo("Enter a public topic between 1 and 100 characters.", err=True)
+        raise typer.Exit(2)
+
+    cfg = get_settings(reset=True).model_copy(update={
+        "provider": "live" if live else "fixture", "max_retries": 0,
+    })
+    try:
+        with TemporaryDirectory(prefix="focuslist-fixtures-", dir=dest.parent) as scratch:
+            staged = Path(scratch) / "export"
+            if live:
+                _, storage, quota, auth = _build_platform_services(cfg)
+                provider = ProviderGateway(
+                    LiveVideoProvider(cfg, auth_manager=auth),
+                    storage=storage, quota_manager=quota, settings=cfg,
+                )
+                # One search page, one video batch, at most N channel reads and one taxonomy read.
+                with provider.operation_budget(max_videos + 2, 1):
+                    counts = record_public_fixtures(
+                        provider, staged, query=query, max_videos=max_videos,
+                    )
+            else:
+                counts = record_public_fixtures(
+                    FixtureVideoProvider(cfg.fixture_dir), staged,
+                    query=query, max_videos=max_videos,
+                )
+            staged.rename(dest)
+    except FocusListError as exc:
+        typer.echo(f"{exc.code.value}. Check authentication, quota and the public topic.", err=True)
+        raise typer.Exit(1) from None
+    except OSError:
+        typer.echo("Could not create the fixture export. Check the destination permissions.", err=True)
+        raise typer.Exit(1) from None
+    typer.echo(json.dumps(counts, sort_keys=True))
 
 
 def main() -> None:
