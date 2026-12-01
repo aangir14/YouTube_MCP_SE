@@ -32,8 +32,11 @@ jobs:
 
       - name: Install package and dev dependencies
         run: |
-          python -m pip install --upgrade pip
-          python -m pip install -e ".[dev]" 'pytest-cov>=7' mypy build pip-audit setuptools wheel
+          venv="$RUNNER_TEMP/focuslist-venv"
+          python -m venv "$venv"
+          "$venv/bin/python" -m pip install --upgrade pip 'setuptools>=84.1.0' wheel
+          "$venv/bin/python" -m pip install --no-build-isolation -e ".[dev]" 'pytest-cov>=7' mypy build pip-audit
+          echo "$venv/bin" >> "$GITHUB_PATH"
 
       - name: Audit runtime dependencies
         run: |
@@ -41,8 +44,23 @@ jobs:
           mkdir -p "$reports"
           python -m pip check
           python -m pip list --format=freeze --exclude focuslist > "$reports/resolved-dependencies.txt"
+          status=0
           python -m pip_audit --strict --no-deps --disable-pip -r "$reports/resolved-dependencies.txt" \
-            --format json --output "$reports/dependency-audit.json"
+            --format json --output "$reports/dependency-audit.json" || status=$?
+          if [[ "$status" -ne 0 && -s "$reports/dependency-audit.json" ]]; then
+            python - "$reports/dependency-audit.json" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          report = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          for package in report["dependencies"]:
+              for advisory in package.get("vulns", []):
+                  fixes = ", ".join(advisory["fix_versions"]) or "none listed"
+                  print(f"{package['name']}=={package['version']} {advisory['id']} (fixed versions: {fixes})")
+          PY
+          fi
+          exit "$status"
 
       - name: Run fixture checks with external networking disabled
         if: ${{ !cancelled() }}
