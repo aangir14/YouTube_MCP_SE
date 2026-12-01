@@ -165,8 +165,8 @@ When the candidate pool cannot satisfy the dual bounds $[T_{\text{lower}}, T_{\t
 
 | Requirement | Description | Verified Contract / Acceptance Case |
 | :--- | :--- | :--- |
-| **FR-5.1–5.3** | Parameter validation and local bounds | [`NEG-CONSTRAINT`](../docs/testing/acceptance-cases.md#neg-constraint), [`UT-PARSE`](../docs/testing/acceptance-cases.md#ut-parse) |
-| **FR-5.4–5.5** | Deterministic selection within tolerance | [`UT-SOLVER`](../docs/testing/acceptance-cases.md#ut-solver), [`ST-FR5`](../docs/testing/acceptance-cases.md#st-fr5) |
-| **FR-5.6** | Nearest achievable runtime on infeasible set | [`UT-SOLVER`](../docs/testing/acceptance-cases.md#ut-solver), [`CW-04`](../docs/curation-walkthrough.md#scenario-cw-04-infeasible-target-with-nearest-achievable-runtime) |
-| **FR-5.15** | Hard cap at 50 items | [`UT-SOLVER`](../docs/testing/acceptance-cases.md#ut-solver) |
-| **NFR-PERF** | Solver execution $\le 2.0\text{s}$ for 200 candidates | [`QA-RELEASE`](../docs/testing/acceptance-cases.md#qa-release) |
+| **FR-5.1–5.3** | Parameter validation and local bounds | [`NEG-CONSTRAINT`](../../docs/testing/acceptance-cases.md#neg-constraint), [`UT-PARSE`](../../docs/testing/acceptance-cases.md#ut-parse) |
+| **FR-5.4–5.5** | Deterministic selection within tolerance | [`UT-SOLVER`](../../docs/testing/acceptance-cases.md#ut-solver), [`ST-FR5`](../../docs/testing/acceptance-cases.md#st-fr5) |
+| **FR-5.6** | Nearest achievable runtime on infeasible set | [`UT-SOLVER`](../../docs/testing/acceptance-cases.md#ut-solver), [`CW-04`](../../docs/curation-walkthrough.md#scenario-cw-04-infeasible-target-with-nearest-achievable-runtime) |
+| **FR-5.15** | Hard cap at 50 items | [`UT-SOLVER`](../../docs/testing/acceptance-cases.md#ut-solver) |
+| **NFR-PERF** | Solver execution $\le 2.0\text{s}$ for 200 candidates | [`QA-RELEASE`](../../docs/testing/acceptance-cases.md#qa-release) |

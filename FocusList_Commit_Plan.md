@@ -916,7 +916,7 @@ I am Ayush Patel, the owner of C21. Apply the Shared Antigravity instructions. R
 
 **Commit message** `chore(release): verify and prepare FocusList 1.0`
 
-- [ ] Pending · Actual date (IST) — · Evidence — <!-- C22-status -->
+- [ ] Implemented and verified offline · Actual date (IST) 1 Dec 2026 · Evidence: 314 fixture tests passed on both Python 3.11 and 3.12 in isolated clean clones. All six skills, doc/schema parity, coverage gates (88.04%/88.16% overall and ≥90% in the five required areas), local benchmarks, zero-call quota guards and dependency audits passed. Hosted CI and benchmarks, submitted review evidence, approved live smoke and reauthorisation, interactive demo, licence decision and release tag remain pending. [C22 verification](docs/testing/c22-release-evidence.md) <!-- C22-status -->
 
 Complete the CI and scheduled smoke requirements and verify the full release from a clean clone.
 

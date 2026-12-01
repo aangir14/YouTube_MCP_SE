@@ -1,0 +1,38 @@
+name: Scheduled YouTube Smoke
+
+on:
+  schedule:
+    - cron: '23 6 * * 2'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scheduled-youtube-smoke
+  cancel-in-progress: false
+
+jobs:
+  pending:
+    if: vars.FOCUSLIST_LIVE_SMOKE_ENABLED != 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo 'PENDING - owner enablement and an approved test grant required.'
+
+  smoke:
+    if: github.event_name == 'schedule' && vars.FOCUSLIST_LIVE_SMOKE_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: youtube-live-smoke
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install .
+      - name: Run the read-only YouTube probe
+        env:
+          FOCUSLIST_LIVE_SMOKE_ENABLED: ${{ vars.FOCUSLIST_LIVE_SMOKE_ENABLED }}
+          FOCUSLIST_SMOKE_CREDENTIALS_JSON: ${{ secrets.FOCUSLIST_SMOKE_CREDENTIALS_JSON }}
+        run: python -m focuslist.platform.live_smoke >> "$GITHUB_STEP_SUMMARY"

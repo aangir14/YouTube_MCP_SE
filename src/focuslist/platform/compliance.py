@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from focuslist.config import Settings
+from focuslist.skills.brain_refine import validate_vault
 from focuslist.skills.validator import SkillInventory, validate_all_skills
 
 _REPO_SECRET_PATTERNS = (
@@ -33,7 +34,16 @@ _FORBIDDEN_GOOGLE_ROOTS = frozenset(
 )
 
 _SCAN_EXTENSIONS = frozenset({".py", ".md", ".json", ".yml", ".yaml", ".toml", ".example"})
-_SKIP_DIRS = frozenset({".git", ".venv", "venv", "__pycache__", ".pytest_cache", ".ruff_cache"})
+_SKIP_DIRS = frozenset({
+    ".git", ".venv", "venv", "__pycache__", ".pytest_cache", ".ruff_cache", ".mypy_cache",
+    "build", "dist", "tmp", "htmlcov",
+})
+_PERSONAL_FIXTURE_FIELD = re.compile(
+    r'"(?:email|ownerEmail|accountEmail|phone(?:Number)?)"\s*:\s*"([^"]+)"'
+)
+_LOCAL_ARTIFACT = re.compile(
+    r"^(?:\.env(?:\..*)?|client_secret.*\.json|oauth[_-](?:client|token).*\.json|tokens?\.json)$"
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -45,7 +55,7 @@ class ComplianceReport:
     import_violations: list[str] = field(default_factory=list)
     secret_findings: list[str] = field(default_factory=list)
     reference_in_sync: bool = True
-    pending_checks: list[str] = field(default_factory=list)
+    note_findings: list[str] = field(default_factory=list)
 
 
 def check_import_boundaries(src_root: Path) -> list[str]:
@@ -89,28 +99,33 @@ def scan_repository_secrets(
     patterns = (*_REPO_SECRET_PATTERNS, *extra_patterns)
     findings: list[str] = []
 
-    for path in sorted(repo_root.rglob("*")):
-        if not path.is_file():
-            continue
-        if any(part in _SKIP_DIRS for part in path.parts):
-            continue
-        if path.suffix not in _SCAN_EXTENSIONS and path.name != ".env.example":
-            continue
-        rel = path.relative_to(repo_root).as_posix()
-        # Exclude unit test files intentionally constructing synthetic redaction inputs
-        if rel.startswith("tests/") and "canary" not in rel:
-            continue
-        try:
-            text = path.read_text(encoding="utf-8")
-        except UnicodeDecodeError:
-            continue
-        for lineno, line in enumerate(text.splitlines(), 1):
-            if "canary-ignore" in line:
+    for parent, directories, files in os.walk(repo_root):
+        directories[:] = sorted(set(directories) - _SKIP_DIRS)
+        for name in sorted(files):
+            path = Path(parent, name)
+            rel = path.relative_to(repo_root).as_posix()
+            if rel.startswith(("recordings/", "raw-recordings/", "tests/fixtures/raw/")) or (
+                name != ".env.example" and _LOCAL_ARTIFACT.fullmatch(name)
+            ):
+                findings.append(f"{rel}: private local configuration or recording")
                 continue
-            for pat in patterns:
-                if pat.search(line):
-                    findings.append(f"{rel}:{lineno}: matched pattern '{pat.pattern}'")
-                    break
+            if path.suffix not in _SCAN_EXTENSIONS:
+                continue
+            # Test code may construct deliberately sensitive-looking synthetic strings.
+            if rel.startswith("tests/") and path.suffix == ".py" and "canary" not in rel:
+                continue
+            try:
+                source = path.read_text(encoding="utf-8")
+            except UnicodeDecodeError:
+                findings.append(f"{rel}: unreadable UTF-8 text")
+                continue
+            for lineno, line in enumerate(source.splitlines(), 1):
+                if "canary-ignore" not in line and any(pat.search(line) for pat in patterns):
+                    findings.append(f"{rel}:{lineno}: credential pattern")
+                if rel.startswith("tests/fixtures/"):
+                    field = _PERSONAL_FIXTURE_FIELD.search(line)
+                    if field and not field[1].lower().endswith(("@example.com", "@example.invalid")):
+                        findings.append(f"{rel}:{lineno}: personal contact field")
     return findings
 
 
@@ -125,6 +140,7 @@ async def _collect_server_catalog(temp_dir: Path) -> dict[str, Any]:
     server = create_server(settings=cfg)
     tools = await server.list_tools()
     resources = await server.list_resources()
+    templates = await server.list_resource_templates()
     prompts = await server.list_prompts()
     return {
         "tools": [
@@ -132,8 +148,16 @@ async def _collect_server_catalog(temp_dir: Path) -> dict[str, Any]:
                 "name": t.name,
                 "description": (t.description or "").strip(),
                 "inputSchema": t.inputSchema,
+                "outputSchema": t.outputSchema,
             }
             for t in sorted(tools, key=lambda x: x.name)
+        ],
+        "templates": [
+            {
+                "uri": t.uriTemplate, "name": t.name,
+                "description": (t.description or "").strip(),
+            }
+            for t in sorted(templates, key=lambda x: x.uriTemplate)
         ],
         "resources": [
             {
@@ -147,6 +171,9 @@ async def _collect_server_catalog(temp_dir: Path) -> dict[str, Any]:
             {
                 "name": p.name,
                 "description": (p.description or "").strip(),
+                "arguments": [
+                    a.model_dump(exclude_none=True) for a in (p.arguments or [])
+                ],
             }
             for p in sorted(prompts, key=lambda x: x.name)
         ],
@@ -184,17 +211,26 @@ def generate_mcp_reference_markdown(temp_dir: Path) -> str:
     for res in catalog["resources"]:
         lines.append(f"| `{res['uri']}` | `{res['name']}` | {res['description']} |")
 
+    lines.extend(["", "## Resource Templates", "", "| URI template | Name | Description |",
+                  "| :--- | :--- | :--- |"])
+    for template in catalog["templates"]:
+        lines.append(f"| `{template['uri']}` | `{template['name']}` | {template['description']} |")
+
     lines.extend(
         [
             "",
             "## Registered Prompts",
             "",
-            "| Prompt | Description |",
-            "| :--- | :--- |",
+            "| Prompt | Description | Arguments |",
+            "| :--- | :--- | :--- |",
         ]
     )
     for pr in catalog["prompts"]:
-        lines.append(f"| `{pr['name']}` | {pr['description']} |")
+        arguments = ", ".join(
+            f"`{arg['name']}` ({'required' if arg.get('required') else 'optional'})"
+            for arg in pr["arguments"]
+        )
+        lines.append(f"| `{pr['name']}` | {pr['description']} | {arguments} |")
 
     lines.extend(
         [
@@ -211,11 +247,19 @@ def generate_mcp_reference_markdown(temp_dir: Path) -> str:
         lines.append("```")
         lines.append("")
 
+    lines.extend(["## Tool Output Schemas (JSON)", ""])
+    for tool in catalog["tools"]:
+        if tool["outputSchema"] is not None:
+            lines.extend([
+                f"### `{tool['name']}`", "", "```json",
+                json.dumps(tool["outputSchema"], indent=2, sort_keys=True), "```", "",
+            ])
+
     return "\n".join(lines)
 
 
 def run_fixture_gate(repo_root: Path, temp_dir: Path) -> ComplianceReport:
-    """Execute C16 opening PR CI compliance checks in enforced fixture mode."""
+    """Execute release PR CI compliance checks in enforced fixture mode."""
     provider_env = os.environ.get("FOCUSLIST_PROVIDER", "fixture")
     if provider_env != "fixture":
         raise RuntimeError(f"PR CI must enforce FOCUSLIST_PROVIDER=fixture (got '{provider_env}').")
@@ -223,22 +267,19 @@ def run_fixture_gate(repo_root: Path, temp_dir: Path) -> ComplianceReport:
     import_violations = check_import_boundaries(repo_root / "src")
     secret_findings = scan_repository_secrets(repo_root)
     skill_summary = validate_all_skills(
-        repo_root / "skills", repo_root=repo_root, require_all_six=False
+        repo_root / "skills", repo_root=repo_root, require_all_six=True
     )
 
     ref_path = repo_root / "docs" / "reference" / "mcp-reference.md"
     expected_ref = generate_mcp_reference_markdown(temp_dir)
     reference_in_sync = ref_path.is_file() and ref_path.read_text(encoding="utf-8") == expected_ref
 
-    pending = [
-        *[f"skill:{name}:pending_c20_c21" for name in skill_summary["pending_skills"]],
-        "coverage_80_90_enforcement:pending_c22",
-        "scheduled_live_smoke_workflow:pending_c22",
-    ]
+    note_findings = validate_vault(repo_root / "brain")
 
     passed = (
         not import_violations
         and not secret_findings
+        and not note_findings
         and bool(skill_summary["valid"])
         and reference_in_sync
     )
@@ -248,7 +289,7 @@ def run_fixture_gate(repo_root: Path, temp_dir: Path) -> ComplianceReport:
         secret_findings=secret_findings,
         skill_validation=skill_summary,
         reference_in_sync=reference_in_sync,
-        pending_checks=pending,
+        note_findings=note_findings,
     )
 
 
@@ -256,17 +297,25 @@ def main() -> int:
     """CLI entrypoint for offline PR fixture gate and SK-1 local-check verification."""
     import sys
     import tempfile
+    from argparse import ArgumentParser
 
     from focuslist.skills.local_check import run_local_check
 
     repo_root = Path.cwd()
+    parser = ArgumentParser(description=__doc__)
+    parser.add_argument("--write-reference", action="store_true")
+    args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="focuslist_gate_") as tmp_dir:
+        if args.write_reference:
+            reference = repo_root / "docs" / "reference" / "mcp-reference.md"
+            reference.write_text(generate_mcp_reference_markdown(Path(tmp_dir)), encoding="utf-8")
+            return 0
         rep = run_fixture_gate(repo_root, Path(tmp_dir))
     print("Skills present:", rep.skill_validation.get("present_skills"))
-    print("Pending checks:", rep.pending_checks)
     if not rep.passed:
         print("Import violations:", rep.import_violations, file=sys.stderr)
         print("Secret findings:", rep.secret_findings, file=sys.stderr)
+        print("Note findings:", rep.note_findings, file=sys.stderr)
         print("Reference in sync:", rep.reference_in_sync, file=sys.stderr)
         return 1
 

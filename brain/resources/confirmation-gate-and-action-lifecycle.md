@@ -188,10 +188,10 @@ To uphold user agency while preventing accidental data loss:
 
 | Requirement | Contract Invariant | Acceptance Test Link |
 | :--- | :--- | :--- |
-| **FR-7.1–7.4** | HMAC token signature, single-use, 30m expiry | [`SEC-APPROVAL`](../docs/testing/acceptance-cases.md#sec-approval), [`ST-FR7`](../docs/testing/acceptance-cases.md#st-fr7) |
-| **FR-7.5** | MCP elicitation / client explicit decision | [`ST-FR5`](../docs/testing/acceptance-cases.md#st-fr5), [`SKE-SK2`](../docs/testing/acceptance-cases.md#ske-sk2) |
-| **FR-7.7** | Undo strictly scoped to FocusList playlists $\le 30$ days | [`ST-FR7`](../docs/testing/acceptance-cases.md#st-fr7) |
-| **FR-7.8** | Action logging without secrets or PII | [`SEC-SECRETS`](../docs/testing/acceptance-cases.md#sec-secrets) |
-| **FR-5.10** | Partial creation handling & resume token | [`ST-FR7`](../docs/testing/acceptance-cases.md#st-fr7), [`CW-06`](../docs/curation-walkthrough.md#scenario-cw-06-partial-creation--approved-resume) |
-| **FR-5.11** | Idempotent replay with zero additional writes | [`ST-FR5`](../docs/testing/acceptance-cases.md#st-fr5) |
-| **FR-5.12** | Rate-limited writes ($\le 1\text{ write/s}$) | [`ST-FR5`](../docs/testing/acceptance-cases.md#st-fr5) |
+| **FR-7.1–7.4** | HMAC token signature, single-use, 30m expiry | [`SEC-APPROVAL`](../../docs/testing/acceptance-cases.md#sec-approval), [`ST-FR7`](../../docs/testing/acceptance-cases.md#st-fr7) |
+| **FR-7.5** | MCP elicitation / client explicit decision | [`ST-FR5`](../../docs/testing/acceptance-cases.md#st-fr5), [`SKE-SK2`](../../docs/testing/acceptance-cases.md#ske-sk2) |
+| **FR-7.7** | Undo strictly scoped to FocusList playlists $\le 30$ days | [`ST-FR7`](../../docs/testing/acceptance-cases.md#st-fr7) |
+| **FR-7.8** | Action logging without secrets or PII | [`SEC-SECRETS`](../../docs/testing/acceptance-cases.md#sec-secrets) |
+| **FR-5.10** | Partial creation handling & resume token | [`ST-FR7`](../../docs/testing/acceptance-cases.md#st-fr7), [`CW-06`](../../docs/curation-walkthrough.md#scenario-cw-06-partial-creation--approved-resume) |
+| **FR-5.11** | Idempotent replay with zero additional writes | [`ST-FR5`](../../docs/testing/acceptance-cases.md#st-fr5) |
+| **FR-5.12** | Rate-limited writes ($\le 1\text{ write/s}$) | [`ST-FR5`](../../docs/testing/acceptance-cases.md#st-fr5) |

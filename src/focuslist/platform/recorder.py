@@ -103,6 +103,7 @@ def record_public_fixtures(
         {"id": str(c.get("id", "")), "title": sanitize_untrusted_text(str(c.get("title", "")))}
         for c in categories
     ]
+    _assert_no_raw_auth_data(json.dumps(scrubbed_categories))
 
     (out_path / "sample_videos.json").write_text(
         json.dumps(scrubbed_videos, indent=2), encoding="utf-8"

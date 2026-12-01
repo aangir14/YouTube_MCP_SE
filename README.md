@@ -8,12 +8,14 @@ FocusList is an intelligent local Model Context Protocol (MCP) server for YouTub
 - [Repository Instructions & Boundaries](AGENTS.md)
 - [Service Architecture & Interface Contracts (ADR-001)](docs/adr/ADR-001-service-architecture-and-contracts.md)
 - [Second Brain Knowledge Base](brain/index.md)
+- [User guide](docs/user-guide.md) · [Developer and provider guide](docs/developer-guide.md) · [MCP reference](docs/reference/mcp-reference.md)
+- [Privacy notice](docs/privacy.md) · [Licensing record](docs/licenses/README.md) · [Changelog](CHANGELOG.md)
 
 ---
 
 ## Quick Start and Setup
 
-FocusList requires **Python 3.11 or later** and runs cleanly on Windows, macOS, and Linux (**NFR-PORT**).
+FocusList requires **Python 3.11 or later**. Run the quick start from the repository root so the server can find the fixture and skill files.
 
 ### 1. Installation
 Clone the repository and install FocusList in editable mode with development dependencies:
@@ -32,6 +34,7 @@ Verify that your local environment satisfies all runtime, SQLite, and provider d
 
 ```bash
 focuslist doctor
+focuslist doctor --local-check
 ```
 
 Output:
@@ -58,10 +61,10 @@ focuslist quota
 FocusList enforces offline, deterministic testing using synthetic fixtures (**FR-11.3**, **TQ-5**):
 
 ```bash
-# Run unit, integration, and system tests (33 tests)
+# Run unit, integration, and MCP stdio tests
 python -m pytest -v
 
-# Run fast code linting and formatting
+# Run the linter
 python -m ruff check .
 ```
 
@@ -88,8 +91,8 @@ Add FocusList to your client's `mcpServers` configuration:
 {
   "mcpServers": {
     "focuslist": {
-      "command": "focuslist",
-      "args": ["serve"],
+    "command": "/absolute/path/to/checkout/.venv/bin/focuslist",
+    "args": ["serve", "--provider", "fixture", "--fixture-dir", "/absolute/path/to/checkout/tests/fixtures"],
       "env": {
         "FOCUSLIST_PROVIDER": "fixture"
       }
@@ -98,11 +101,13 @@ Add FocusList to your client's `mcpServers` configuration:
 }
 ```
 
+Use the executable under `.venv\Scripts` on Windows. See the user guide for connecting skill resources when the client launches the server from a different working folder.
+
 ---
 
 ## Architectural Highlights
 
-- **FastMCP Framework**: Built on the official Model Context Protocol Python SDK, auto-generating JSON Schema definitions for all 13 tools, resources, and prompt templates.
+- **FastMCP framework** — The official MCP Python SDK registers 14 tools, four static resources, one proposal resource template and two prompts. The generated reference contains the registered schemas.
 - **Platform Boundary Isolation (`FR-11.2`)**: All Google API client imports (`googleapiclient`, `google.auth`) are strictly confined to `src/focuslist/platform/`. Feature modules (discovery, curation, analytics) interact solely with typed domain records (`VideoRecord`, `ChannelRecord`, `ProposalRecord`).
 - **Deterministic Clock Seam (`Clock`)**: An injectable clock seam (`SystemClock` / `FakeClock`) guarantees reproducible time-dependent testing for proposal expiration, cache TTLs, and quota resets.
 - **Untrusted Metadata Handling**: All video titles, descriptions, and channel text are treated as untrusted data, sanitized of control characters, and truncated to 500 characters (**SEC-APPROVAL**).
@@ -112,4 +117,4 @@ Add FocusList to your client's `mcpServers` configuration:
 
 ## Legal and Non-Endorsement Notice
 
-FocusList is developed as part of an academic term project for Software Engineering. FocusList uses official YouTube Data API v3 endpoints in compliance with the [YouTube API Services Developer Policies](https://developers.google.com/youtube/terms/developer-policies). This software is not affiliated with, sponsored by, or endorsed by Google LLC or YouTube (**L-1**, **BR-11**).
+FocusList is a Software Engineering course project and uses the official YouTube Data API v3. FocusList is independent of Google LLC and YouTube, and has no affiliation, sponsorship or endorsement. Use is subject to the [YouTube API Services Developer Policies](https://developers.google.com/youtube/terms/developer-policies) and [YouTube Branding Guidelines](https://developers.google.com/youtube/terms/branding-guidelines).

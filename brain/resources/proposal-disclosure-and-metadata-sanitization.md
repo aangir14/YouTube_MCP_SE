@@ -142,8 +142,8 @@ FocusList enforces that **generating a proposal executes zero account mutations*
 
 | Requirement | Contract Specification | Acceptance Test Link |
 | :--- | :--- | :--- |
-| **FR-5.8** | Proposal display with items, totals, constraints, cost | [`ST-FR5`](../docs/testing/acceptance-cases.md#st-fr5) |
-| **UI-1** | Structured proposal formatting and compact summary | [`ST-FR5`](../docs/testing/acceptance-cases.md#st-fr5) |
-| **FR-7.6** | Untrusted metadata sanitization & zero-width stripping | [`SEC-APPROVAL`](../docs/testing/acceptance-cases.md#sec-approval), [`NEG-METADATA`](../docs/testing/acceptance-cases.md#neg-metadata) |
-| **NFR-SEC** | Prompt injection protection in metadata fields | [`SEC-APPROVAL`](../docs/testing/acceptance-cases.md#sec-approval) |
-| **NFR-SAF** | Human confirmation gate before write mutation | [`SEC-APPROVAL`](../docs/testing/acceptance-cases.md#sec-approval), [`CW-01`](../docs/curation-walkthrough.md#scenario-cw-01-baseline-2-hour-english-playlist-on-recursion) |
+| **FR-5.8** | Proposal display with items, totals, constraints, cost | [`ST-FR5`](../../docs/testing/acceptance-cases.md#st-fr5) |
+| **UI-1** | Structured proposal formatting and compact summary | [`ST-FR5`](../../docs/testing/acceptance-cases.md#st-fr5) |
+| **FR-7.6** | Untrusted metadata sanitization & zero-width stripping | [`SEC-APPROVAL`](../../docs/testing/acceptance-cases.md#sec-approval), [`NEG-METADATA`](../../docs/testing/acceptance-cases.md#neg-metadata) |
+| **NFR-SEC** | Prompt injection protection in metadata fields | [`SEC-APPROVAL`](../../docs/testing/acceptance-cases.md#sec-approval) |
+| **NFR-SAF** | Human confirmation gate before write mutation | [`SEC-APPROVAL`](../../docs/testing/acceptance-cases.md#sec-approval), [`CW-01`](../../docs/curation-walkthrough.md#scenario-cw-01-baseline-2-hour-english-playlist-on-recursion) |
