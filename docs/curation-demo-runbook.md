@@ -15,7 +15,7 @@
 
 ## 2. Five-Step Course Workflow Script (Fixture Mode Default)
 
-Start the server in offline fixture mode (`FOCUSLIST_PROVIDER=fixture`) so zero live YouTube quota or real account credentials are used during rehearsal:
+From the checkout run `python -m scripts.demo_focuslist` to rehearse over MCP stdio. It creates a temporary synthetic fixture library containing the recursion seed, 12 eligible 10-minute videos and activity from all three account sources. The script exercises every tool and deletes its temporary state on exit. Its approval callback represents a synthetic learner decision. For an interactive rehearsal, call `write_demo_fixtures` from that module with a new temporary directory and configure the AI client with `focuslist serve --provider fixture --fixture-dir <directory>`.
 
 1. **Natural-Language Request & Seed Inspection (`get_video_details`)**:
    - Learner prompt: *"Build a two-hour English study playlist on recursion with every video at most 20 minutes, starting from seed `rec_0000000`."*

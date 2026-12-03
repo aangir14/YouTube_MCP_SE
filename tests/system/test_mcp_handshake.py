@@ -1,8 +1,10 @@
 """System tests verifying FastMCP server tool registration and stdio handshake."""
 
 import pytest
+from pydantic import AnyUrl
 
 from focuslist.server import create_server
+from tests.mcp_harness import McpStdioTestClient
 
 
 def test_mcp_server_initialization() -> None:
@@ -14,7 +16,7 @@ def test_mcp_server_initialization() -> None:
 
 @pytest.mark.asyncio
 async def test_mcp_tools_registration() -> None:
-    """Verify all 13 planned MCP tools are registered in FastMCP tool registry."""
+    """Verify all 14 planned MCP tools are registered in FastMCP tool registry."""
     server = create_server()
     tools = await server.list_tools()
     tool_names = {t.name for t in tools}
@@ -27,6 +29,7 @@ async def test_mcp_tools_registration() -> None:
         "analyse_engagement",
         "propose_playlist",
         "confirm_playlist",
+        "resume_playlist",
         "undo_playlist",
         "analyse_playlist",
         "audit_playlist",
@@ -34,7 +37,8 @@ async def test_mcp_tools_registration() -> None:
         "get_quota_status",
         "auth_status",
     }
-    assert expected_tools.issubset(tool_names), f"Missing tools: {expected_tools - tool_names}"
+    assert tool_names == expected_tools
+    assert all(t.inputSchema["additionalProperties"] is False for t in tools)
 
 
 @pytest.mark.asyncio
@@ -45,6 +49,7 @@ async def test_mcp_resources_registration() -> None:
     resource_uris = {str(r.uri) for r in resources}
     assert "focuslist://config/scoring" in resource_uris
     assert "focuslist://quota/status" in resource_uris
+    assert "focuslist://reference/tools" in resource_uris
 
 
 @pytest.mark.asyncio
@@ -88,3 +93,24 @@ async def test_mcp_get_video_details_call() -> None:
     assert "result" in data
     assert data["result"]["video_id"] == "syn_vid0001"
     assert data["meta"]["quota_used"] == 1
+
+
+async def test_reference_and_invalid_arguments_over_mcp_stdio() -> None:
+    client = McpStdioTestClient()
+    try:
+        async with client:
+            resource = await client.session.read_resource(AnyUrl("focuslist://reference/tools"))
+            assert "## Tool Input Schemas (JSON)" in resource.contents[0].text
+            before = await client.call_tool_json("get_quota_status")
+            for args in (
+                {"video_url_or_id": "syn_vid0001", "extra": True},
+                {"video_url_or_id": False},
+                {},
+            ):
+                invalid = await client.call_tool_json("get_video_details", args)
+                assert invalid["error"]["code"] == "INVALID_ARGUMENTS"
+                assert invalid["meta"]["quota_used"] == 0
+            after = await client.call_tool_json("get_quota_status")
+            assert after["result"]["general_units_used"] == before["result"]["general_units_used"]
+    finally:
+        client.cleanup_stderr()

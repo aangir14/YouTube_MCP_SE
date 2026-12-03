@@ -107,7 +107,7 @@ Use the executable under `.venv\Scripts` on Windows. See the user guide for conn
 
 ## Architectural Highlights
 
-- **FastMCP framework** — The official MCP Python SDK registers 14 tools, four static resources, one proposal resource template and two prompts. The generated reference contains the registered schemas.
+- **FastMCP framework** — The official MCP Python SDK registers 14 tools, five static resources, one proposal resource template and two prompts. Read the generated schemas through `focuslist://reference/tools`.
 - **Platform Boundary Isolation (`FR-11.2`)**: All Google API client imports (`googleapiclient`, `google.auth`) are strictly confined to `src/focuslist/platform/`. Feature modules (discovery, curation, analytics) interact solely with typed domain records (`VideoRecord`, `ChannelRecord`, `ProposalRecord`).
 - **Deterministic Clock Seam (`Clock`)**: An injectable clock seam (`SystemClock` / `FakeClock`) guarantees reproducible time-dependent testing for proposal expiration, cache TTLs, and quota resets.
 - **Untrusted Metadata Handling**: All video titles, descriptions, and channel text are treated as untrusted data, sanitized of control characters, and truncated to 500 characters (**SEC-APPROVAL**).

@@ -69,7 +69,7 @@ Use the [developer setup](../developer-guide.md#offline-development) for tool in
 
 | Gate | Status |
 | --- | --- |
-| Hosted fixture CI and SRS hosted Ubuntu performance evidence | Both hosted fixture workloads, including benchmarks, passed in run 12. The Python 3.11 dependency audit failed. See the follow-up branch checks for verification of the fix. |
+| Hosted fixture CI and SRS hosted Ubuntu performance evidence | Both hosted fixture workloads, including benchmarks, passed in run 12. The Python 3.11 dependency audit failed there. It passed on both versions along with the full fixture suite in [run 13](https://github.com/aangir14/YouTube_MCP_SE/actions/runs/46612443352), before [PR #23](https://github.com/aangir14/YouTube_MCP_SE/pull/23) merged. |
 | Teammate review | Pending for C22. GitHub review queries for upstream PRs [#16](https://github.com/aangir14/YouTube_MCP_SE/pull/16), [#17](https://github.com/aangir14/YouTube_MCP_SE/pull/17), [#18](https://github.com/aangir14/YouTube_MCP_SE/pull/18), [#19](https://github.com/aangir14/YouTube_MCP_SE/pull/19), [#20](https://github.com/aangir14/YouTube_MCP_SE/pull/20) and [#21](https://github.com/aangir14/YouTube_MCP_SE/pull/21) returned no submitted review records. The merge history and local stage notes do not verify approvals. |
 | Approved scheduled smoke and actual Cloud quota | Pending owner approval, protected environment, dedicated OAuth grant, Cloud Console quota verification and real scheduled result. No test-account credentials were used and no live quota was spent. |
 | Actual desktop demo and Testing-mode reauthorisation | Pending a designated client and approved learner test account. Scripted MCP stdio and mocked auth flows passed locally. |

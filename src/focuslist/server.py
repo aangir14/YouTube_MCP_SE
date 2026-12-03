@@ -6,15 +6,17 @@ import json
 import logging
 import sys
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from functools import partial
 from typing import Any
 
 from anyio import to_thread
+from jsonschema import Draft202012Validator
 from mcp.server.fastmcp import Context, FastMCP
+from mcp.types import ContentBlock, Tool
 from pydantic import BaseModel, StrictBool, StrictInt
 
-from focuslist.clock import SystemClock
+from focuslist.clock import Clock, SystemClock
 from focuslist.config import Settings, get_settings
 from focuslist.context import RequestContext
 from focuslist.curation import propose_playlist_action
@@ -55,6 +57,34 @@ logging.getLogger("focuslist").addFilter(SecretRedactingFilter())
 
 class PlaylistDecision(BaseModel):
     approved: StrictBool
+
+
+class FocusListMCP(FastMCP):
+    """Validate the advertised tool input before the SDK can coerce arguments."""
+
+    def __init__(self, settings: Settings, clock: Clock, **kwargs: Any) -> None:
+        self._focuslist_settings = settings
+        self._focuslist_clock = clock
+        super().__init__(**kwargs)
+
+    async def list_tools(self) -> list[Tool]:
+        tools = await super().list_tools()
+        return [
+            tool.model_copy(update={"inputSchema": {**tool.inputSchema, "additionalProperties": False}})
+            for tool in tools
+        ]
+
+    async def call_tool(self, name: str, arguments: dict[str, Any]) -> Sequence[ContentBlock] | dict[str, Any]:
+        for tool in await self.list_tools():
+            if tool.name != name:
+                continue
+            if not Draft202012Validator(tool.inputSchema).is_valid(arguments):
+                request = RequestContext(settings=self._focuslist_settings, clock=self._focuslist_clock)
+                return request.failure(InvalidArgumentsError(
+                    "Provide only the parameters and JSON types listed in this tool's input schema."
+                )).model_dump()
+            break
+        return await super().call_tool(name, arguments)
 
 
 def create_server(
@@ -100,7 +130,9 @@ def create_server(
     def curation_context() -> RequestContext:
         return RequestContext(settings=cfg, clock=ctx.clock, account_id=ctx.account_id)
 
-    mcp = FastMCP(
+    mcp = FocusListMCP(
+        cfg,
+        ctx.clock,
         name="focuslist",
         instructions=(
             "FocusList YouTube Video Intelligence MCP Server. Provides intelligent discovery, "
@@ -398,6 +430,13 @@ def create_server(
     def get_scoring_weights() -> str:
         """Return the active named weights for FR-1, FR-2, FR-3 and FR-5."""
         return json.dumps(cfg.scoring_weights, sort_keys=True, indent=2)
+
+    @mcp.resource("focuslist://reference/tools", mime_type="text/markdown")
+    async def get_tool_reference() -> str:
+        """List the current MCP tools, schemas, resources, and prompts."""
+        from focuslist.platform.compliance import build_mcp_reference
+
+        return await build_mcp_reference(mcp)
 
     @mcp.resource("focuslist://skills/playlist-audit")
     def get_playlist_audit_skill() -> str:

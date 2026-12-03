@@ -595,14 +595,6 @@ def estimate_operation_cost(
                     units = 0
                     cache_hits = 1
 
-    # Worst-case retry bound for read operations (writes never blindly retry)
-    no_retry = target_tool in {
-        "confirm_playlist", "resume_playlist", "undo_playlist", "analyse_playlist", "audit_playlist",
-    }
-    retry_factor = 1 if no_retry else (1 + cfg.max_retries)
-    max_units_with_retries = units * retry_factor
-    max_searches_with_retries = searches * retry_factor
-
     if quota_manager is not None:
         snap = quota_manager.get_status()
         eff_gen = snap.effective_general_remaining
@@ -650,8 +642,9 @@ def estimate_operation_cost(
         target_tool=target_tool,
         estimated_general_units=units,
         estimated_search_calls=searches,
-        max_units_with_retries=max_units_with_retries,
-        max_searches_with_retries=max_searches_with_retries,
+        # MCP retries consume the same reservation as the original attempts.
+        max_units_with_retries=units,
+        max_searches_with_retries=searches,
         cache_hits=cache_hits,
         feasible=feasible,
         reason=reason,

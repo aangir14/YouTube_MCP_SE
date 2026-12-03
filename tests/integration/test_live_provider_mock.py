@@ -11,6 +11,8 @@ from googleapiclient.errors import HttpError
 
 from focuslist.config import Settings
 from focuslist.context import RequestContext
+from focuslist.discovery.channels import ChannelDiscovery
+from focuslist.discovery.recommendations import RecommendationService
 from focuslist.discovery.videos import VideoDiscovery
 from focuslist.errors import (
     AuthExpiredError,
@@ -19,13 +21,16 @@ from focuslist.errors import (
     ErrorCode,
     FocusListError,
     NetworkTimeoutError,
+    QuotaBudgetExceededError,
     QuotaExhaustedError,
     RateLimitedError,
     UpstreamFailureError,
     UpstreamUnavailableError,
     VideoUnavailableError,
 )
+from focuslist.platform.gateway import ProviderGateway
 from focuslist.platform.live_provider import LiveVideoProvider
+from focuslist.platform.storage import FocusListStorage
 
 
 class _FakeResp:
@@ -398,3 +403,136 @@ def test_playlist_availability_keeps_quota_and_access_failures_distinct() -> Non
     with pytest.raises(QuotaExhaustedError):
         provider.get_playlist_page(pid)
     assert provider.network_attempts == 3 and provider.writes == 0
+
+
+class _FullDiscoveryService(_FakeYouTubeService):
+    @staticmethod
+    def channel_id_at(index: int) -> str:
+        return f"UC{index:022d}"
+
+    def __init__(self) -> None:
+        super().__init__(self.channel_id_at(0))
+
+    def channels(self) -> _FakeEndpoint:
+        def handle(**kwargs: Any) -> _FakeRequest:
+            self.channel_calls.append(kwargs)
+            records = [
+                {
+                    "id": cid,
+                    "snippet": {"title": "Recursion workshop", "description": "Graph study",
+                                "defaultLanguage": "en"},
+                    "statistics": {"videoCount": "50"},
+                    "contentDetails": {"relatedPlaylists": {"uploads": "UU" + cid[2:]}},
+                }
+                for cid in kwargs["id"].split(",")
+            ]
+            return _FakeRequest(payload={"items": records})
+
+        return _FakeEndpoint(handle)
+
+    def search(self) -> _FakeEndpoint:
+        def handle(**kwargs: Any) -> _FakeRequest:
+            self.search_calls.append(kwargs)
+            start = (len(self.search_calls) - 1) * 50
+            ids = (
+                [{"channelId": self.channel_id_at(n)} for n in range(start + 1, start + 51)]
+                if kwargs["type"] == "channel"
+                else [{"videoId": f"new{n:08d}"} for n in range(start, start + 50)]
+            )
+            return _FakeRequest(payload={"items": [{"id": identity} for identity in ids]})
+
+        return _FakeEndpoint(handle)
+
+    def videos(self) -> _FakeEndpoint:
+        regular = super().videos()
+
+        def handle(**kwargs: Any) -> _FakeRequest:
+            if "myRating" not in kwargs:
+                return regular.list(**kwargs)
+            self.video_calls.append(kwargs)
+            page = int(kwargs.get("pageToken", 0))
+            return _FakeRequest(payload={
+                "items": [{"id": f"lik{n:08d}", "snippet": {"channelId": self.channel_id}}
+                          for n in range(page * 50, (page + 1) * 50)],
+                "nextPageToken": str(page + 1),
+            })
+
+        return _FakeEndpoint(handle)
+
+    def subscriptions(self) -> _FakeEndpoint:
+        def handle(**kwargs: Any) -> _FakeRequest:
+            self.subscription_calls.append(kwargs)
+            page = int(kwargs.get("pageToken", 0))
+            return _FakeRequest(payload={
+                "items": [{"snippet": {"resourceId": {"channelId": self.channel_id_at(n)}}}
+                          for n in range(page * 50, (page + 1) * 50)],
+                "nextPageToken": str(page + 1),
+            })
+
+        return _FakeEndpoint(handle)
+
+    def playlists(self) -> _FakeEndpoint:
+        def handle(**kwargs: Any) -> _FakeRequest:
+            self.playlist_calls.append(kwargs)
+            return _FakeRequest(payload={"items": [{"id": f"PL{n:024d}"} for n in range(5)]})
+
+        return _FakeEndpoint(handle)
+
+    def playlistItems(self) -> _FakeEndpoint:
+        def handle(**kwargs: Any) -> _FakeRequest:
+            self.playlist_item_calls.append(kwargs)
+            playlist = kwargs["playlistId"]
+            index = int(playlist[2:])
+            page = int(kwargs.get("pageToken", 0))
+            prefix = "upl" if playlist.startswith("UU") else "ent"
+            return _FakeRequest(payload={
+                "items": [
+                    {"contentDetails": {"videoId": f"{prefix}{index * 100 + page * 50 + n:08d}"}}
+                    for n in range(kwargs["maxResults"])
+                ],
+                "nextPageToken": str(page + 1),
+            })
+
+        return _FakeEndpoint(handle)
+
+
+def _full_discovery(tmp_path):
+    cfg = Settings(provider="live", db_path=tmp_path / "quota.db", cache_enabled=False, max_retries=0)
+    service = _FullDiscoveryService()
+    raw = LiveVideoProvider(cfg, service=service)
+    gateway = ProviderGateway(raw, storage=FocusListStorage(cfg.db_path), settings=cfg)
+    return service, raw, gateway, RequestContext(settings=cfg, account_id="synthetic-learner")
+
+
+def test_fr2_full_rerank_batches_upload_lookup_and_stays_within_quota(tmp_path) -> None:
+    service, raw, gateway, context = _full_discovery(tmp_path)
+    channels = ChannelDiscovery(gateway, context)
+    response = channels.tool_response(lambda: channels.similar(service.channel_id))
+    result, meta = response["result"], response["meta"]
+    assert (result["candidate_count"], result["reranked_count"], result["count"]) == (100, 10, 10)
+    assert meta["quota_used"] <= 25 and meta["search_calls"] <= 3
+    assert raw.network_attempts == meta["quota_used"] + meta["search_calls"] and raw.writes == 0
+    lookups = [call for call in service.channel_calls if call["part"] == "contentDetails"]
+    assert [len(call["id"].split(",")) for call in lookups] == [1, 10]
+
+
+def test_fr3_all_sources_at_full_limits_stay_within_quota(tmp_path) -> None:
+    service, raw, gateway, context = _full_discovery(tmp_path)
+    recommendations = RecommendationService(gateway, context)
+    response = recommendations.tool_response(
+        lambda: recommendations.recommend(["likes", "subscriptions", "playlists"], topic="graph"),
+    )
+    result, meta = response["result"], response["meta"]
+    assert result["source_counts"] == {"likes": 200, "subscriptions": 200, "playlist_items": 500}
+    assert result["count"] > 0 and any("quota limit reduced" in text for text in result["warnings"])
+    assert meta["quota_used"] <= 40 and meta["search_calls"] <= 3
+    assert raw.network_attempts == meta["quota_used"] + meta["search_calls"] and raw.writes == 0
+    assert len(service.playlist_item_calls) == 10
+
+
+def test_live_composite_call_rejects_an_insufficient_reservation_before_dispatch(tmp_path) -> None:
+    service, raw, gateway, _ = _full_discovery(tmp_path)
+    with gateway.operation_budget(1), pytest.raises(QuotaBudgetExceededError):
+        gateway.get_channel_upload_ids(service.channel_id)
+    assert raw.network_attempts == raw.writes == 0
+    assert not service.channel_calls and not service.playlist_item_calls

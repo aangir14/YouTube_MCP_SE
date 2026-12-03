@@ -27,6 +27,7 @@ Auto-generated from `focuslist.server.create_server()` FastMCP tool, resource, a
 | :--- | :--- | :--- |
 | `focuslist://config/scoring` | `get_scoring_weights` | Return the active named weights for FR-1, FR-2, FR-3 and FR-5. |
 | `focuslist://quota/status` | `get_quota_resource` | Plaintext quota ledger resource. |
+| `focuslist://reference/tools` | `get_tool_reference` | List the current MCP tools, schemas, resources, and prompts. |
 | `focuslist://skills/playlist-audit` | `get_playlist_audit_skill` | Return the SK-6 read-only audit instructions. |
 | `focuslist://skills/video-to-playlist` | `get_video_to_playlist_skill` | Return the SK-2 five-step video-to-playlist workflow instructions. |
 
@@ -49,6 +50,7 @@ Auto-generated from `focuslist.server.create_server()` FastMCP tool, resource, a
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "comparison_period": {
       "anyOf": [
@@ -113,6 +115,7 @@ Auto-generated from `focuslist.server.create_server()` FastMCP tool, resource, a
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "item_limit": {
       "default": 500,
@@ -136,6 +139,7 @@ Auto-generated from `focuslist.server.create_server()` FastMCP tool, resource, a
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "item_limit": {
       "default": 500,
@@ -176,6 +180,7 @@ Auto-generated from `focuslist.server.create_server()` FastMCP tool, resource, a
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {},
   "title": "auth_statusArguments",
   "type": "object"
@@ -186,6 +191,7 @@ Auto-generated from `focuslist.server.create_server()` FastMCP tool, resource, a
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "proposal_id": {
       "title": "Proposal Id",
@@ -209,6 +215,7 @@ Auto-generated from `focuslist.server.create_server()` FastMCP tool, resource, a
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "arguments": {
       "anyOf": [
@@ -240,6 +247,7 @@ Auto-generated from `focuslist.server.create_server()` FastMCP tool, resource, a
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {},
   "title": "get_quota_statusArguments",
   "type": "object"
@@ -250,6 +258,7 @@ Auto-generated from `focuslist.server.create_server()` FastMCP tool, resource, a
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "video_url_or_id": {
       "title": "Video Url Or Id",
@@ -268,6 +277,7 @@ Auto-generated from `focuslist.server.create_server()` FastMCP tool, resource, a
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "allow_age_restricted": {
       "default": false,
@@ -372,6 +382,7 @@ Auto-generated from `focuslist.server.create_server()` FastMCP tool, resource, a
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "limit": {
       "default": 10,
@@ -410,6 +421,7 @@ Auto-generated from `focuslist.server.create_server()` FastMCP tool, resource, a
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "proposal_id": {
       "title": "Proposal Id",
@@ -428,6 +440,7 @@ Auto-generated from `focuslist.server.create_server()` FastMCP tool, resource, a
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "channel_url_handle_or_id": {
       "title": "Channel Url Handle Or Id",
@@ -451,6 +464,7 @@ Auto-generated from `focuslist.server.create_server()` FastMCP tool, resource, a
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "limit": {
       "default": 10,
@@ -474,6 +488,7 @@ Auto-generated from `focuslist.server.create_server()` FastMCP tool, resource, a
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "playlist_id": {
       "title": "Playlist Id",

@@ -40,12 +40,13 @@ def sk2_env(tmp_path: Path):
             return []
         return [json.loads(line) for line in trace.read_text(encoding="utf-8").splitlines()]
 
-    def connect(callback=None, *, units: int = 10000):
+    def connect(callback=None, *, units: int = 10000, failure: str = ""):
         return McpStdioTestClient(
             server_args=["-m", "tests.c18_stdio_probe"],
             fixture_dir=fixture_dir,
             extra_env={
                 "C18_TEST_TRACE": str(trace),
+                "C18_FAILURE": failure,
                 "FOCUSLIST_DAILY_GENERAL_QUOTA": str(units),
                 "FOCUSLIST_DB_PATH": str(tmp_path / "sk2_actions.db"),
                 "FOCUSLIST_AUTH_STORE_DIR": str(tmp_path / "sk2_auth"),
@@ -107,6 +108,34 @@ async def test_ske_sk2_five_step_happy_path_and_resource_registration(sk2_env) -
     inserted_ids = [e["video_id"] for e in ev if e["method"] == "insert_playlist_item"]
     assert len(created_ops) == 1
     assert inserted_ids == snap["ordered_ids"]
+
+
+async def test_ske_sk2_reports_partial_writes_for_the_seeded_proposal(sk2_env) -> None:
+    connect, _ = sk2_env
+    observed = []
+
+    async def consent(_context, _params):
+        return types.ElicitResult(action="accept", content={"approved": True})
+
+    client = connect(consent, failure="1")
+    try:
+        async with client:
+            async def call(name, arguments):
+                if name == "propose_playlist":
+                    observed.append(arguments["seed"])
+                return await client.call_tool_json(name, arguments)
+
+            outcome = await run_video_to_playlist_workflow(
+                call, seed_video="https://youtu.be/rec_0000000", topic="recursion",
+                target_duration="PT30M", max_item_duration="PT20M",
+                approval_decision=lambda _: "approve",
+            )
+    finally:
+        client.cleanup_stderr()
+    assert observed == ["rec_0000000"]
+    assert outcome["status"] == "PARTIAL" and outcome["confirmed_writes"] == 2
+    assert outcome["write_status_uncertain"] is False
+    assert outcome["error"]["details"]["next_tool"] == "resume_playlist"
 
 
 async def test_ske_sk2_decline_and_edit_reproposal_zero_unapproved_writes(sk2_env) -> None:

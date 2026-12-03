@@ -68,6 +68,15 @@ class VideoProvider(ABC):
         """Fetch recent uploads from the given channel (costs 1 unit per 50 items)."""
         ...
 
+    def get_channels_recent_uploads(
+        self, channel_ids: list[str], max_results: int = 20,
+    ) -> dict[str, list[VideoRecord]]:
+        """Get recent public uploads for several channels, grouped by channel."""
+        return {
+            cid: self.get_channel_recent_uploads(cid, max_results=max_results)
+            for cid in dict.fromkeys(channel_ids)
+        }
+
     @abstractmethod
     def get_user_likes(
         self,
