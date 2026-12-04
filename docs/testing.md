@@ -121,6 +121,8 @@ activity dates. The default 30-item limit is a configured choice, not a measured
 learner preference.
 
 Automated results do not replace the required teammate PR review.
+The published submission and its GitHub checks are in
+[PR #25](https://github.com/aangir14/YouTube_MCP_SE/pull/25).
 
 | Final Linux measurement | Result | SRS limit |
 | --- | --- | --- |

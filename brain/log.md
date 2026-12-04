@@ -288,3 +288,9 @@ playlist workflow without YouTube calls. Local-check stopped its server after us
 Corrected shell line endings after the first Linux setup attempt; the complete
 Linux run then passed. The initial Linux environment lacked pytest-cov; installing
 the same coverage plugin as CI resolved that setup error.
+
+Published the verified files on `codex/submission-2-3` and opened
+[PR #25](https://github.com/aangir14/YouTube_MCP_SE/pull/25). Commits use Harshil's
+existing Git identity. Required teammate review applies before merging into main.
+The duplicate SRS file with an incorrect PDF extension and the unused course
+template remain local reference files and are excluded from the submission.

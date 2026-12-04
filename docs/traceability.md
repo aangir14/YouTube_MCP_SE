@@ -72,3 +72,5 @@ these rows. This matrix describes implementation evidence, not a claim of peer a
 The [testing report](testing.md#verification-scope-and-known-limitations) records
 what was measured and the limits of those results.
 [Repository](https://github.com/aangir14/YouTube_MCP_SE).
+The final submission documents and required skill layout are in
+[PR #25](https://github.com/aangir14/YouTube_MCP_SE/pull/25).
