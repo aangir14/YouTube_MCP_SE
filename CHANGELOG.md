@@ -1,15 +1,15 @@
 # FocusList changelog
 
-## Unreleased
+## 0.1.0 project implementation
 
-- Added the final two-version fixture CI gate, release thresholds, six-skill inventory and generated tool, resource and prompt reference checks.
-- Added a disabled-by-default scheduled read-only YouTube smoke workflow and an offline-default developer fixture export.
-- Added learner, developer, privacy and licensing guides and recorded the outstanding release gates.
+- Implemented video/channel discovery, account recommendations and engagement analysis.
+- Implemented constrained playlist proposals, separate human approval, ordered
+  creation, partial-failure recovery and confirmed undo.
+- Added quota checks, saved-data storage, Google permission handling and offline providers.
+- Delivered six skills with repeatable evaluations and a complete fixture test suite.
+- Added build, code, coverage, privacy, skill and reference checks, plus a separate
+  quota-limited scheduled live workflow.
+- Completed design/UML, ADRs, testing, defect and traceability documents and stage reviews.
+- Consolidated repeated reports and removed the old implementation task plan.
 
-## 0.1.0 development baseline
-
-- Added video and channel discovery, account recommendations, engagement analysis and playlist auditing with quota accounting.
-- Added constrained playlist proposals, explicit human approval and reconciliation for interrupted writes.
-- Added six evaluated skills for local checks, curation, Second Brain workflows and playlist auditing.
-
-The [C22 release evidence](docs/testing/c22-release-evidence.md) records verification and tag status.
+[Verification and measured limits](docs/testing.md) · [Work history](brain/log.md)

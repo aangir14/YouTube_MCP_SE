@@ -31,10 +31,31 @@ The export accepts 1–15 videos and writes the allowlisted public video, channe
 
 ## Scheduled smoke and reauthorisation
 
-The dedicated workflow runs Tuesdays at 06:23 UTC from the default branch. It is schedule-only, uses read-only repository permissions, and reports pending until the owner enables it. Before enabling, restrict the `youtube-live-smoke` GitHub environment to the reviewed default branch and configure any required reviewers. Provision only a dedicated read-only test grant in the environment-scoped `FOCUSLIST_SMOKE_CREDENTIALS_JSON` secret. The secret uses the application's local OAuth credential bundle format. Keep the raw bundle outside the repository, issue tracker, logs and artifacts. Enable through the repository variable `FOCUSLIST_LIVE_SMOKE_ENABLED=true` after approval. [GitHub scheduling and default-branch behavior](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)
+The dedicated workflow runs Tuesdays at 06:23 UTC from the default branch. It is schedule-only, uses read-only repository permissions, and runs only when its owner-controlled opt-in is enabled. Before enabling, restrict the `youtube-live-smoke` GitHub environment to the reviewed default branch and configure any required reviewers. Provision only a dedicated read-only test grant in the environment-scoped `FOCUSLIST_SMOKE_CREDENTIALS_JSON` secret. The secret uses the application's local OAuth credential bundle format. Keep the raw bundle outside the repository, issue tracker, logs and artifacts. Enable through the repository variable `FOCUSLIST_LIVE_SMOKE_ENABLED=true` after approval. [GitHub scheduling and default-branch behavior](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)
 
 The job reserves two general units and one search before checking channel eligibility, fetching one public video and running one one-result search. It uses no playlist writes. The application hard caps are 500 general units and five searches, with retries disabled and the grant held in process memory. Its summary exposes only a status and reason or counters. Current Google documentation lists default limits of 10,000 general units and 100 searches per day, reset at Pacific midnight. Confirm the actual approved project's quotas in Google Cloud Console before enabling smoke. [YouTube quota calculator](https://developers.google.com/youtube/data/determine_quota_cost)
 
-To replace an expired or revoked Testing-mode grant, set `FOCUSLIST_PROVIDER=live`, `FOCUSLIST_OAUTH_CLIENT_FILE`, `FOCUSLIST_AUTH_STORE_DIR` and `FOCUSLIST_DB_PATH` in the operator's terminal. Use an external client file and a dedicated user-only auth folder and database. Run `focuslist auth login`, review the read-only scope, complete Google consent as the designated test user, and verify the scope with `focuslist auth status`. Transfer the new local credential bundle through the approved secret-management process. External apps in Testing use seven-day refresh-token expiry for YouTube scopes. Treat an authentication failure in CI as a blocked smoke until the owner reauthorises. [Google OAuth audience and Testing mode](https://support.google.com/cloud/answer/15549945?hl=en)
+To replace an expired or revoked Testing-mode grant, set `FOCUSLIST_PROVIDER=live`, `FOCUSLIST_OAUTH_CLIENT_FILE`, `FOCUSLIST_AUTH_STORE_DIR` and `FOCUSLIST_DB_PATH` in the operator's terminal. Use an external client file and a dedicated user-only auth folder and database. Run `focuslist auth login`, review the read-only scope, complete Google consent as the designated test user, and verify the scope with `focuslist auth status`. Transfer the new local credential bundle through the approved secret-management process. External apps in Testing use seven-day refresh-token expiry for YouTube scopes. An authentication failure stops the live check and reports its reason. [Google OAuth audience and Testing mode](https://support.google.com/cloud/answer/15549945?hl=en)
 
-Record the approved project's observed quota settings, the real scheduled run link and non-sensitive totals in C22 evidence. Live demo write consent, when authorised, follows the separate [curation demo runbook](curation-demo-runbook.md).
+The fixture result does not verify actual Cloud settings or real-account renewal.
+Live playlist changes use the [same reviewed workflow](user-guide.md#create-or-recover-a-playlist).
+
+## Input formats
+
+Shared helpers in `focuslist.metadata` validate inputs before provider calls.
+Video inputs accept an 11-character ID or supported watch, short, Shorts or embed
+URL. Channels accept a channel ID, handle or supported URL. Playlist parsing
+accepts a supported playlist reference and checks it separately from availability.
+
+`parse_duration_seconds` turns whole-second ISO-8601 durations such as `PT2H`
+into seconds. Date parsing produces UTC timestamps; language matching compares
+the primary language, so `en-GB` and `en-US` match. Missing values remain unknown.
+
+```python
+from focuslist.metadata import parse_video_id, parse_duration_seconds
+video_id = parse_video_id("https://youtu.be/syn_vid0001")
+seconds = parse_duration_seconds("PT2H", allow_zero=False)
+```
+
+[Input tests](../tests/unit/test_metadata.py) ·
+[Provider-boundary tests](../tests/integration/test_metadata_boundary.py)

@@ -22,7 +22,15 @@ If a request exceeds budget, use `estimate_quota` to choose a smaller request be
 
 ## Create or recover a playlist
 
-Follow the [curation walkthrough](curation-walkthrough.md) and review the exact proposal, its item order, duration, privacy and quota estimate. Accept or decline in a separate turn via the client's MCP confirmation prompt. For clients without elicitation, review the same proposal with `focuslist approve <proposal_id>` in an interactive local terminal using the same configuration. The client then uses the unchanged proposal ID and confirmation token with `confirm_playlist`. A change to the request requires a fresh proposal.
+The completed product workflow has five steps:
+
+1. Read the starting video and show its details.
+2. Find related videos and collect the topic, duration, per-video limit and language.
+3. Show the exact playlist, order, total time, privacy and API cost, then wait.
+4. Create only after a separate explicit approval of that proposal.
+5. Analyse the resulting playlist and show a short summary.
+
+Review the proposal before confirming it. Accept or decline in a separate turn via the client's MCP confirmation prompt. For clients without elicitation, review the same proposal with `focuslist approve <proposal_id>` in an interactive local terminal using the same configuration. The client then uses the unchanged proposal ID and confirmation token with `confirm_playlist`. A change to the request requires a fresh proposal.
 
 If creation is interrupted, `resume_playlist` proposes only the remaining confirmed work after reconciliation. `undo_playlist` proposes deletion of an eligible FocusList-created playlist within the retention window. Both require their own separate review and confirmation.
 

@@ -186,15 +186,23 @@ def validate_all_skills(
 ) -> SkillInventory:
     """Validate all packaged skills currently present and report pending inventory."""
     root = repo_root or skills_root.parent
-    present_dirs = (
-        sorted(p for p in skills_root.iterdir() if p.is_dir() and not p.name.startswith("."))
-        if skills_root.exists()
-        else []
-    )
+    present_dirs: list[Path] = []
+    if skills_root.exists():
+        for directory in sorted(skills_root.iterdir()):
+            if not directory.is_dir() or directory.name.startswith("."):
+                continue
+            # Submission 2 groups Second Brain skills under skills/brain/.
+            # Validate leaf packages, while still rejecting malformed flat skills.
+            if directory.name == "brain":
+                present_dirs.extend(sorted(
+                    p for p in directory.iterdir() if p.is_dir() and not p.name.startswith(".")
+                ))
+            else:
+                present_dirs.append(directory)
     results = [validate_skill_dir(d, repo_root=root) for d in present_dirs]
     present_names = {r.skill_name for r in results}
     pending = [name for name in ALL_EXPECTED_SKILLS if name not in present_names]
-    all_valid = all(r.valid for r in results)
+    all_valid = all(r.valid for r in results) and len(present_names) == len(results)
     if require_all_six and pending:
         all_valid = False
     return {

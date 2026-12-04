@@ -11,7 +11,7 @@ Auto-generated from `focuslist.server.create_server()` FastMCP tool, resource, a
 | `audit_playlist` | Audit a playlist for unavailable, duplicate, overlong, stale, live or upcoming items. | `playlist_url_or_id` |
 | `auth_status` | Inspect current Google OAuth authorization status, scopes, and token age. | `*(none)*` |
 | `confirm_playlist` | Execute the stored playlist action only after a separate human approval. | `proposal_id, token` |
-| `estimate_quota` | Estimate the worst-case quota units and search calls for a planned tool call. | `target_tool` |
+| `estimate_quota` | Estimate the worst-case quota units and search calls for a requested tool call. | `target_tool` |
 | `get_quota_status` | Inspect the local quota ledger: general units and search calls remaining today. | `*(none)*` |
 | `get_video_details` | Fetch verified metadata fact sheet and public statistics for a YouTube video. | `video_url_or_id` |
 | `propose_playlist` | Formulate an immutable, constraint-bounded playlist proposal for user review. | `topic, target_duration, max_item_duration` |

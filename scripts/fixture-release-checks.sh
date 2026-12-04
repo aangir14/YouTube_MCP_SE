@@ -13,5 +13,6 @@ python -m pytest -q --junitxml="$reports/fixture-tests.xml" --cov=focuslist \
 python scripts/check-release-coverage.py "$reports/coverage.json" \
   | tee "$reports/coverage-gates.txt" || status=1
 python -m focuslist.platform.compliance | tee "$reports/compliance.txt" || status=1
+python scripts/check-submission.py | tee "$reports/submission-artifacts.txt" || status=1
 python -m scripts.benchmark_release | tee "$reports/benchmarks.json" || status=1
 exit "$status"
