@@ -365,7 +365,7 @@ def create_server(
 
     @mcp.tool(
         name="estimate_quota",
-        description="Estimate the worst-case quota units and search calls for a planned tool call.",
+        description="Estimate the worst-case quota units and search calls for a requested tool call.",
     )
     def estimate_quota(target_tool: str, arguments: dict[str, Any] | None = None) -> dict[str, Any]:
         """Local dry run estimation without any external network calls."""

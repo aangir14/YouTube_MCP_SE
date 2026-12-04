@@ -16,8 +16,15 @@ Verify FocusList locally in safe offline **fixture mode** without credentials, Y
 
 Run `focuslist.skills.local_check.run_local_check` (or `focuslist doctor` for environment, quota, and safe token-age inspection):
 
+From the repository root after installing `.[dev]`, run
+`python -m focuslist.platform.compliance` to validate the repository and execute
+the default local-check, or `focuslist doctor --local-check` for the CLI report.
+The test stage is a bounded diagnostic subset; run `python -m pytest -q`
+separately for the complete submission suite. See
+[evaluation and execution results](../../docs/testing.md#skill-evaluation-results).
+
 1. **Build (`build`)**: Validate package installation and dependencies (`pip check` or editable build).
-2. **Test (`test`)**: Execute offline fixture tests (`pytest -q`) using `FOCUSLIST_PROVIDER=fixture` and an isolated temporary SQLite path.
+2. **Test (`test`)**: Execute the bounded offline MCP harness tests (`pytest -q tests/system/test_mcp_stdio_harness.py`) using `FOCUSLIST_PROVIDER=fixture` and an isolated temporary SQLite path.
 3. **Startup (`startup`)**: Launch `focuslist serve --provider fixture` over stdio with temporary DB/auth directories so existing user state is untouched.
 4. **Fixture Lookup (`fixture_fetch`)**: Invoke `get_video_details` for `syn_vid0001` via JSON-RPC 2.0 stdio, verifying `untrusted_metadata: true` and zero writes.
 

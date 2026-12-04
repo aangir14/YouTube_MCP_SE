@@ -56,6 +56,38 @@ def test_skill_validator_passes_present_skills_and_rejects_bad_copy(tmp_path: Pa
     assert len(bad_res.errors) >= 3
 
 
+def test_namespaced_brain_skills_are_validated_and_duplicates_rejected(tmp_path: Path) -> None:
+    """Submission skill paths must participate in CI, including invalid and duplicate copies."""
+    from shutil import copytree
+
+    root = tmp_path / "repo"
+    (root / "brain").mkdir(parents=True)
+    copytree(REPO_ROOT / "brain", root / "brain", dirs_exist_ok=True)
+    copytree(REPO_ROOT / "skills", root / "skills")
+    copytree(REPO_ROOT / "docs", root / "docs")
+    nested = root / "skills" / "brain" / "brain-query"
+    assert validate_all_skills(root / "skills", require_all_six=True)["valid"]
+
+    nested.joinpath("SKILL.md").write_text("No frontmatter\n", encoding="utf-8")
+    summary = validate_all_skills(root / "skills", require_all_six=True)
+    assert not summary["valid"]
+    assert any(r.skill_name == "brain-query" and r.errors for r in summary["results"])
+
+    nested.joinpath("SKILL.md").write_text(
+        (REPO_ROOT / "skills" / "brain" / "brain-query" / "SKILL.md").read_text(
+            encoding="utf-8"
+        ), encoding="utf-8",
+    )
+    copytree(nested, root / "skills" / "brain-query")
+    # Fix the flat copy's relative citations so duplicate identity alone is rejected.
+    flat = root / "skills" / "brain-query" / "SKILL.md"
+    flat.write_text(flat.read_text(encoding="utf-8").replace("../../../", "../../"),
+                    encoding="utf-8")
+    summary = validate_all_skills(root / "skills", require_all_six=True)
+    assert all(r.valid for r in summary["results"])
+    assert not summary["valid"]
+
+
 # ==============================================================================
 # SKE-SK1: Three Deterministic Evaluations for local-check
 # ==============================================================================

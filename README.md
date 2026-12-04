@@ -4,12 +4,37 @@ FocusList is an intelligent local Model Context Protocol (MCP) server for YouTub
 
 - [Software Requirements Specification (Condensed DOCX)](FocusList_SRS_Condensed.docx)
 - [Course Project Statement (PDF)](Project_1_YouTube_MCP.pdf)
-- [Implementation and Commit Plan](FocusList_Commit_Plan.md)
+- [Project delivery record](brain/log.md#project-delivery)
 - [Repository Instructions & Boundaries](AGENTS.md)
 - [Service Architecture & Interface Contracts (ADR-001)](docs/adr/ADR-001-service-architecture-and-contracts.md)
 - [Second Brain Knowledge Base](brain/index.md)
 - [User guide](docs/user-guide.md) · [Developer and provider guide](docs/developer-guide.md) · [MCP reference](docs/reference/mcp-reference.md)
 - [Privacy notice](docs/privacy.md) · [Licensing record](docs/licenses/README.md) · [Changelog](CHANGELOG.md)
+
+## Submission 2 and 3
+
+Both submissions use the [FocusList GitHub repository](https://github.com/aangir14/YouTube_MCP_SE).
+The checklist below indexes the required deliverables for 4 December 2026 (IST).
+The implemented workflows, completed checks and measured limitations are recorded
+in [docs/testing.md](docs/testing.md).
+
+| Submission | Required deliverable | File |
+| --- | --- | --- |
+| 2 Design | System architecture, design documentation and UML diagrams | [docs/design.md](docs/design.md) |
+| 2 Design | Architecture decisions citing distilled notes | [docs/adr/](docs/adr/) |
+| 2 Design | Working Second Brain refinement/query skills | [brain-refine](skills/brain/brain-refine/SKILL.md), [brain-query](skills/brain/brain-query/SKILL.md) |
+| 2 Design | Working local-check | [skills/local-check/SKILL.md](skills/local-check/SKILL.md) |
+| 2 Design | Updated Obsidian vault, PARA notes and Stage 2 review | [index](brain/index.md), [log](brain/log.md), [Stage 2 review](brain/projects/stage-2-review.md) |
+| 3 Testing | Unit, integration, system FR-1–FR-5, negative and security tests | [tests/](tests/), [case mapping](docs/testing.md) |
+| 3 Testing | Plan, test cases, execution and skill evaluation results | [docs/testing.md](docs/testing.md) |
+| 3 Testing | Product-specific skill and its results | [video-to-playlist](skills/video-to-playlist/SKILL.md), [evaluations](docs/testing.md#skill-evaluation-results) |
+| 3 Testing | Defect log with regression tests | [docs/defects.md](docs/defects.md) |
+| 3 Testing | Updated traceability and Stage 3 vault review | [docs/traceability.md](docs/traceability.md), [Stage 3 review](brain/projects/stage-3-review.md) |
+
+Run `python scripts/check-submission.py` to verify required files, ADR note
+citations and local Markdown links. The testing report contains full verification
+commands. This is Project 1 (YouTube MCP); the Financial Ledger ER diagram and
+`simulate-transfer` skill apply to Project 2.
 
 ---
 

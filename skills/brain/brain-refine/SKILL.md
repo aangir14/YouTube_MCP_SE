@@ -9,13 +9,24 @@ Maintain FocusList Second Brain (`brain/`) hygiene in compliance with **SB-1–S
 
 ## Linked Second Brain Evidence
 
-- [FocusList Second Brain Conventions](../../brain/README.md)
-- [FocusList Second Brain Master Index](../../brain/index.md)
-- [Synthetic Fixture Provider, Fault Injection, and CI Isolation](../../brain/resources/fixture-provider-and-ci-isolation.md)
+- [FocusList Second Brain Conventions](../../../brain/README.md)
+- [FocusList Second Brain Master Index](../../../brain/index.md)
+- [Synthetic Fixture Provider, Fault Injection, and CI Isolation](../../../brain/resources/fixture-provider-and-ci-isolation.md)
 
 ## Execution Protocol
 
 Run `focuslist.skills.brain_refine.refine_vault(vault_root)` on a vault copy or working branch:
+
+From the repository root after installing `.[dev]`, validate the working vault without changing it:
+
+```bash
+python -c "from pathlib import Path; from focuslist.skills.brain_refine import validate_vault; errors = validate_vault(Path('brain')); print(errors or 'PASS'); raise SystemExit(bool(errors))"
+```
+
+For a requested refinement, call `refine_vault(Path('brain'), date_str='YYYY-MM-DD')`
+with the actual work date, inspect `report.valid` and `report.validation_errors`,
+and review the diff before committing. Preserve uncertain inbox drafts until confirmed.
+See [current evaluation results](../../../docs/testing.md#skill-evaluation-results).
 
 1. **Triage `inbox/`**: Move confirmed notes (`active`, `baselined`, `confirmed`, or `superseded`) into `projects/`, `areas/`, `resources/`, or `archive/`.
 2. **Deduplicate with Provenance**: When a note matches an existing note title, merge `author`, `srs_ids`, `sources`, `evidence`, `uncertainty`, and body notes without discarding source attribution.

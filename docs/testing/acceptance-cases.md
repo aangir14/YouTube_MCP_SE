@@ -1,16 +1,18 @@
 # FocusList Acceptance Cases
 
-Use these Given/When/Then cases to implement and report the planned tests in the [C02 traceability matrix](../requirements-traceability.md). They are acceptance specifications. Execution evidence is pending.
+These Given/When/Then cases describe the expected behaviour checked by the
+implemented tests. [Traceability](../traceability.md) links requirements to runnable
+tests; [results](../testing.md) state what was actually executed.
 
 ## Fixture and observation conventions
 
 - Use synthetic videos, channels, accounts, timestamps, credentials and mock responses. IDs and labels are test inputs and do not refer to real accounts. Use a deterministic clock, temporary storage, mock OAuth and mock transport. The official live-provider integration cases use a mock transport. The scheduled live smoke job is the only live CI case.
 - A **provider call** is a call into the instrumented provider. An **outbound attempt** is dispatch through its transport. Assert both counters on paths that must reject before provider dispatch. Count writes independently as creation, insertion or deletion operations, and track retries/pages independently to verify quota.
-- Examples specify observable behaviour, test data and reference IDs. Concrete JSON keys, optional field types and error strings not prescribed by the SRS are proposed until C07–C12 pin the contracts. Preserve SRS-defined error codes. Check errors include a code, message, remediation hint and retryable flag and contain no sensitive data.
+- Examples specify observable behaviour, test data and reference IDs. Exact tool fields and types are defined in the generated MCP reference. Preserve SRS-defined error codes. Check errors include a code, message, remediation hint and retryable flag and contain no sensitive data.
 - For live-read eligibility, account authorisation and playlist writes, distinguish the permitted preflight reads from the mutations. Run through the actual registered MCP tools where the case names the scripted client. Use direct unit/integration tests only for the layers named by the case.
 - Evidence for each executed check belongs in this folder. Record test ID, command or manual action, mode, result and linked PR. The twelve ST-FR IDs and six SKE-SK IDs match the condensed SRS traceability section.
 
-[Condensed SRS](../../FocusList_SRS_Condensed.docx) · [Course project statement](../../Project_1_YouTube_MCP.pdf) · [Curation Walkthrough](../curation-walkthrough.md)
+[Condensed SRS](../../FocusList_SRS_Condensed.docx) · [Course project statement](../../Project_1_YouTube_MCP.pdf) · [Curation Walkthrough](../user-guide.md#create-or-recover-a-playlist)
 
 ## Course functionality and workflow
 
@@ -126,7 +128,7 @@ Use these Given/When/Then cases to implement and report the planned tests in the
 
 **When** the scheduled run executes its bounded smoke operation.
 
-**Then** the job enforces its fixed run budget (SRS defaults ≤500 general units and ≤5 searches), records actual cost and cannot be triggered by a PR. Choose a read-only smoke operation for this case. **Writes 0.** Report the actual run as pending until the named workflow runs. A syntax or fixture check is separate evidence.
+**Then** the job enforces its fixed run budget (SRS defaults ≤500 general units and ≤5 searches), records actual cost and cannot be triggered by a PR. Choose a read-only smoke operation for this case. **Writes 0.** Distinguish an executed live run from a configuration or mock check. A syntax or fixture check is separate evidence.
 
 ### IT-QUOTA
 
@@ -134,7 +136,7 @@ Use these Given/When/Then cases to implement and report the planned tests in the
 
 **When** `estimate_quota` runs, the same workflow is submitted, and an affordable request subsequently succeeds after a local ledger reset.
 
-**Then** the estimate makes **outbound calls 0**, and denial returns `QUOTA_BUDGET_EXCEEDED` with **provider calls 0, outbound attempts 0, writes 0**. Verify method costs, Pacific reset, request cap, actual per-request charges, cache hits at zero and accounting for each permitted retry and page. Verify the repository uses one approved Cloud project for quota policy, with current upstream allocations tracked under TBD-11.
+**Then** the estimate makes **outbound calls 0**, and denial returns `QUOTA_BUDGET_EXCEEDED` with **provider calls 0, outbound attempts 0, writes 0**. Verify method costs, Pacific reset, request cap, actual per-request charges, cache hits at zero and accounting for each permitted retry and page. Verify the repository uses one approved Cloud project for quota policy, with configured project limits distinguished from the actual Cloud allocation.
 
 ## Required negative and security cases
 
@@ -208,7 +210,7 @@ Use these Given/When/Then cases to implement and report the planned tests in the
 
 **When** authorising, checking status, reading, first confirming a write in the fixture, and logging out.
 
-**Then** exact read scope is `youtube.readonly` and the one agreed write scope (TBD-6) is requested only after explicit confirmed write intent. Wrong loopback state fails, credentials and installation key are in the OS credential store or user-only fallback, and logs/status contain neither value. Check revocation and private-data purge. **Writes before valid approval 0**. Mock all external requests.
+**Then** exact read scope is `youtube.readonly` and the one agreed write scope is requested only after explicit confirmed write intent. Wrong loopback state fails, credentials and installation key are in the OS credential store or user-only fallback, and logs/status contain neither value. Check revocation and private-data purge. **Writes before valid approval 0**. Mock all external requests.
 
 ### SEC-SECRETS
 
@@ -290,7 +292,7 @@ Use these Given/When/Then cases to implement and report the planned tests in the
 
 **When** CI validates skill metadata and evidence and MCP lists product skill resources and prompts.
 
-**Then** valid files meet the agreed format (TBD-10), the invalid copy fails with a location, and each skill has at least three deterministic cases including a negative/adversarial one. Product skills use fixtures by default, and evidence dates match stage reviews. **Real outbound calls 0, writes 0** in fixture verification.
+**Then** valid files meet the agreed format, the invalid copy fails with a location, and each skill has at least three deterministic cases including a negative/adversarial one. Product skills use fixtures by default, and evidence dates match stage reviews. **Real outbound calls 0, writes 0** in fixture verification.
 
 ### SKE-SK1
 
@@ -338,7 +340,7 @@ Use these Given/When/Then cases to implement and report the planned tests in the
 
 **When** running the same sets through TF-IDF-only and weighted strategies.
 
-**Then** retain real precision@5 and mean reciprocal rank by seed and in aggregate, with parameters and reproduction commands. Report any gap against the provisional 0.60 precision@5 target (TBD-4). **Real outbound calls 0, writes 0.**
+**Then** retain real precision@5 and mean reciprocal rank by seed and in aggregate, with parameters and reproduction commands. Report any gap against the provisional 0.60 precision@5 target. **Real outbound calls 0, writes 0.**
 
 ### QA-RELEASE
 
@@ -346,4 +348,4 @@ Use these Given/When/Then cases to implement and report the planned tests in the
 
 **When** reviewing the release and running the SRS benchmark suite, CLI help, generated-reference check and the clean-clone fixture demo.
 
-**Then** record actual SRS §5 benchmark results, required review and coverage evidence, locale/CLI behaviour, `local-check`, and one AI client plus the scripted client or MCP Inspector. Verify stage reviews, ADRs, privacy, branding and licence evidence, no telemetry, and a regression test for each significant fixed defect. Pending checks stay identified. **Real YouTube outbound calls 0** for the fixture run.
+**Then** record actual SRS §5 benchmark results, required review and coverage evidence, locale/CLI behaviour, `local-check`, and one AI client plus the scripted client or MCP Inspector. Verify stage reviews, ADRs, privacy, branding and licence evidence, no telemetry, and a regression test for each significant fixed defect. The result records the actual verification scope. **Real YouTube outbound calls 0** for the fixture run.

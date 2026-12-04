@@ -9,13 +9,31 @@ Retrieve grounded answers and draft reviewable specification updates from `brain
 
 ## Linked Second Brain Evidence
 
-- [FocusList Second Brain Conventions](../../brain/README.md)
-- [FocusList Second Brain Master Index](../../brain/index.md)
-- [Agent Skill Format, Frontmatter Standards, and Upstream Tool Specification](../../brain/resources/skill-format-and-upstream-specification.md)
+- [FocusList Second Brain Conventions](../../../brain/README.md)
+- [FocusList Second Brain Master Index](../../../brain/index.md)
+- [Agent Skill Format, Frontmatter Standards, and Upstream Tool Specification](../../../brain/resources/skill-format-and-upstream-specification.md)
 
 ## Execution Protocol
 
 Run `focuslist.skills.brain_query.query_vault(vault_root, question)` or `draft_spec_update(...)` (`0` YouTube API calls, `0` YouTube writes):
+
+From the repository root after installing `.[dev]`:
+
+```bash
+python -c "from pathlib import Path; from focuslist.skills.brain_query import query_vault; print(query_vault(Path('brain'), 'quota budgeting'))"
+```
+
+Inspect `supported`, `citations` and `evidence_gaps` in the returned report.
+Keep draft specifications on the working branch for teammate PR review.
+See [current evaluation results](../../../docs/testing.md#skill-evaluation-results).
+
+For a requested specification draft, call `draft_spec_update` with explicit
+`target_kind='adr'` or `'srs'`, `topic`, `question`, the actual `author` and
+current `date`; the helper's legacy default date must not be used for a new draft.
+Inspect `status`, `review_required` and `draft_markdown`. Save the reviewed draft
+to the requested working-branch path, repair note links relative to that path,
+and include it in the team's PR workflow. The helper returns text and never
+writes the canonical SRS or ADR by itself.
 
 1. **Retrieve & Cite Notes**: Search indexed PARA notes and cite exact relative paths, titles, authors, and `srs_ids`.
 2. **Surface Evidence Gaps**: Flag missing `evidence` links, `MISSING_*` uncertainty markers, `draft` status notes, or unsupported queries without fabricating citations.
